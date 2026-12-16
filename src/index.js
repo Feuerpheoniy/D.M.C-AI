@@ -63,6 +63,52 @@ async function createSession(userId, env) {
     .bind(await sha256(token), userId, expiresAt, Date.now()).run();
   return token;
 }
+function redirect(url, headers = {}) { return new Response(null, { status: 302, headers: { location: url, ...headers } }); }
+function stateCookie(value, maxAge = 600) { return "dmc_google_state=" + value + "; HttpOnly; Secure; SameSite=Lax; Path=/api/auth/google; Max-Age=" + maxAge; }
+async function googleAuth(request, env, url) {
+  if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) return json({ detail: "Google-Anmeldung ist noch nicht konfiguriert. Bitte zuerst die Google-OAuth-Zugangsdaten in Cloudflare hinterlegen." }, 503);
+  const redirectUri = url.origin + "/api/auth/google/callback";
+  if (url.pathname === "/api/auth/google" && request.method === "GET") {
+    const state = randomToken();
+    const authorize = new URL("https://accounts.google.com/o/oauth2/v2/auth");
+    authorize.searchParams.set("client_id", env.GOOGLE_CLIENT_ID);
+    authorize.searchParams.set("redirect_uri", redirectUri);
+    authorize.searchParams.set("response_type", "code");
+    authorize.searchParams.set("scope", "openid email profile");
+    authorize.searchParams.set("state", state);
+    authorize.searchParams.set("prompt", "select_account");
+    return redirect(authorize.toString(), { "set-cookie": stateCookie(state) });
+  }
+  if (url.pathname === "/api/auth/google/callback" && request.method === "GET") {
+    const expectedState = cookieValue(request, "dmc_google_state");
+    const receivedState = url.searchParams.get("state") || "";
+    const code = url.searchParams.get("code") || "";
+    const clearState = stateCookie("", 0);
+    if (!expectedState || !safeEqual(expectedState, receivedState) || !code) return redirect("/?auth_error=google_state", { "set-cookie": clearState });
+    const tokenResponse = await fetch("https://oauth2.googleapis.com/token", {
+      method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ code, client_id: env.GOOGLE_CLIENT_ID, client_secret: env.GOOGLE_CLIENT_SECRET, redirect_uri: redirectUri, grant_type: "authorization_code" })
+    });
+    const tokenData = await tokenResponse.json();
+    if (!tokenResponse.ok || !tokenData.access_token) return redirect("/?auth_error=google_token", { "set-cookie": clearState });
+    const profileResponse = await fetch("https://www.googleapis.com/oauth2/v2/userinfo", { headers: { authorization: "Bearer " + tokenData.access_token } });
+    const profile = await profileResponse.json();
+    if (!profileResponse.ok || !profile.email || profile.verified_email !== true) return redirect("/?auth_error=google_profile", { "set-cookie": clearState });
+    const email = String(profile.email).trim().toLowerCase();
+    let user = await env.DB.prepare("SELECT id, email FROM users WHERE email = ?").bind(email).first();
+    if (!user) {
+      const id = crypto.randomUUID();
+      const salt = bytesToBase64(crypto.getRandomValues(new Uint8Array(16)));
+      const unusablePasswordHash = bytesToBase64(crypto.getRandomValues(new Uint8Array(32)));
+      await env.DB.prepare("INSERT INTO users (id, email, password_hash, password_salt, created_at) VALUES (?, ?, ?, ?, ?)")
+        .bind(id, email, unusablePasswordHash, salt, Date.now()).run();
+      user = { id, email };
+    }
+    const session = await createSession(user.id, env);
+    return redirect("/", { "set-cookie": [sessionCookie(session), clearState] });
+  }
+  return null;
+}
 async function authRoutes(request, env, url) {
   if (!env.DB) return json({ detail: "Die Kontodatenbank ist noch nicht verbunden. Bitte zuerst die D1-Datenbank in Cloudflare einrichten." }, 503);
   if (url.pathname === "/api/auth/me" && request.method === "GET") {
