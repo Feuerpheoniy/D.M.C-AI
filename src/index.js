@@ -43,8 +43,33 @@ function cookieValue(request, name) {
 function sessionCookie(token, maxAge = SESSION_DAYS * 86400) {
   return "dmc_session=" + token + "; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=" + maxAge;
 }
-async function readBody(request) {
-  try { return await request.json(); } catch { return null; }
+async function readBody(request, maxBytes = 16 * 1024) {
+  const declaredLength = Number(request.headers.get("Content-Length") || 0);
+  if (declaredLength > maxBytes) return { ok: false, error: "too_large" };
+  if (!request.body) return { ok: false, error: "invalid" };
+  const reader = request.body.getReader();
+  const chunks = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel();
+        return { ok: false, error: "too_large" };
+      }
+      chunks.push(value);
+    }
+    const bytes = new Uint8Array(total);
+    let offset = 0;
+    for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
+    const parsed = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return { ok: false, error: "invalid" };
+    return { ok: true, value: parsed };
+  } catch {
+    return { ok: false, error: "invalid" };
+  }
 }
 let rateLimitSchemaReady;
 let rateLimitRequests = 0;
@@ -165,8 +190,10 @@ async function authRoutes(request, env, url) {
   if (url.pathname === "/api/auth/profile" && request.method === "PATCH") {
     const user = await currentUser(request, env);
     if (!user) return json({ detail: "Bitte melde dich zuerst an." }, 401);
-    const body = await readBody(request);
-    const username = typeof body?.username === "string" ? body.username.trim() : "";
+    const parsedBody = await readBody(request);
+    if (!parsedBody.ok) return json({ detail: parsedBody.error === "too_large" ? "Die Anfrage ist zu groß." : "Ungültige Anfrage." }, parsedBody.error === "too_large" ? 413 : 400);
+    const body = parsedBody.value;
+    const username = typeof body.username === "string" ? body.username.trim() : "";
     if (!/^[A-Za-z0-9_]{3,20}$/.test(username)) return json({ detail: "Der Benutzername muss 3–20 Zeichen lang sein und darf nur Buchstaben, Zahlen und Unterstriche enthalten." }, 400);
     try {
       await env.DB.prepare("UPDATE users SET username = ? WHERE id = ?").bind(username, user.id).run();
@@ -182,8 +209,10 @@ async function authRoutes(request, env, url) {
     return json({ ok: true }, 200, { "set-cookie": sessionCookie("", 0) });
   }
   if ((url.pathname === "/api/auth/register" || url.pathname === "/api/auth/login") && request.method === "POST") {
-    const body = await readBody(request);
-    if (!body || typeof body.email !== "string" || typeof body.password !== "string") {
+    const parsedBody = await readBody(request);
+    if (!parsedBody.ok) return json({ detail: parsedBody.error === "too_large" ? "Die Anfrage ist zu groß." : "Ungültige Anfrage." }, parsedBody.error === "too_large" ? 413 : 400);
+    const body = parsedBody.value;
+    if (typeof body.email !== "string" || typeof body.password !== "string") {
       return json({ detail: "Bitte E-Mail-Adresse und Passwort eingeben." }, 400);
     }
     const email = body.email.trim().toLowerCase();
@@ -259,10 +288,21 @@ export default {
         return json({ detail: "Der Sicherheitsschutz ist momentan nicht verfügbar. Bitte versuche es später erneut." }, 503);
       }
       if (!env.AI) return json({ detail: "Workers AI ist noch nicht mit diesem Worker verbunden. Bitte die AI-Bindung in Cloudflare prüfen und erneut bereitstellen." }, 503);
-      const body = await readBody(request);
-      if (!body || !Array.isArray(body.messages) || body.messages.length === 0) return json({ detail: "Bitte schreibe zuerst eine Nachricht." }, 400);
-      const messages = body.messages.filter(m => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string" && m.content.trim().length > 0).slice(-20).map(m => ({ role: m.role, content: m.content.slice(0, 6000) }));
-      if (messages.length === 0 || messages[messages.length - 1].role !== "user") return json({ detail: "Die letzte Nachricht muss von dir stammen." }, 400);
+      const parsedBody = await readBody(request, 256 * 1024);
+      if (!parsedBody.ok) return json({ detail: parsedBody.error === "too_large" ? "Die Anfrage ist zu groß." : "Ungültige JSON-Anfrage." }, parsedBody.error === "too_large" ? 413 : 400);
+      const body = parsedBody.value;
+      if (!Array.isArray(body.messages) || body.messages.length === 0 || body.messages.length > 20) return json({ detail: "Die Anfrage muss 1 bis 20 Chat-Nachrichten enthalten." }, 400);
+      const messages = [];
+      for (const message of body.messages) {
+        if (!message || typeof message !== "object" || Array.isArray(message) ||
+            (message.role !== "user" && message.role !== "assistant") ||
+            typeof message.content !== "string" || !message.content.trim() ||
+            message.content.length > 6000) {
+          return json({ detail: "Eine Chat-Nachricht hat ein ungültiges Format oder ist zu lang." }, 400);
+        }
+        messages.push({ role: message.role, content: message.content.trim() });
+      }
+      if (messages[messages.length - 1].role !== "user") return json({ detail: "Die letzte Nachricht muss von dir stammen." }, 400);
       try {
         const result = await env.AI.run(MODEL, { messages: [{ role: "system", content: SYSTEM_PROMPT }, ...messages], max_tokens: 700, chat_template_kwargs: { enable_thinking: false } });
         function extractAnswer(value) {
