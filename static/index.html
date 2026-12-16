@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#212121"><meta name="description" content="D.M.C AI – dein persönlicher KI-Assistent">
 <link rel="manifest" href="/manifest.webmanifest"><link rel="icon" href="/icon.svg">
-<link rel="stylesheet" href="/styles.css?v=4"><title>D.M.C AI</title>
+<link rel="stylesheet" href="/styles.css?v=5"><title>D.M.C AI</title>
 </head>
 <body>
 <div class="layout">
@@ -32,5 +32,35 @@
 </section>
 <footer><form id="form"><textarea id="input" rows="1" maxlength="12000" placeholder="Nachricht an D.M.C AI..." aria-label="Deine Nachricht"></textarea><div class="sendrow"><small>D.M.C AI kann Fehler machen. Prüfe wichtige Informationen.</small><button id="send" type="submit">↑</button></div></form><p>Deine Chats werden auf diesem Gerät gespeichert.</p></footer>
 </main></div>
-<script src="/app.js?v=5"></script>
+
+<div class="settings-backdrop hidden" id="settingsBackdrop">
+ <section class="settings-window" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+  <aside class="settings-nav">
+   <div class="settings-brand">⚙　Einstellungen</div>
+   <button class="settings-tab active" data-tab="general">Allgemein</button>
+   <button class="settings-tab" data-tab="data">Datenkontrolle</button>
+   <button class="settings-tab" data-tab="about">Über D.M.C AI</button>
+  </aside>
+  <div class="settings-content">
+   <div class="settings-top"><h2 id="settingsTitle">Allgemein</h2><button type="button" id="closeSettings" aria-label="Schließen">×</button></div>
+   <section class="settings-page" data-page="general">
+    <h3>Darstellung</h3>
+    <div class="settings-option"><div><strong>Farbschema</strong><p>Wähle das Aussehen von D.M.C AI.</p></div><select id="themeChoice"><option value="dark">Dunkel</option><option value="light">Hell</option><option value="system">Wie dein Gerät</option></select></div>
+    <div class="settings-option"><div><strong>Mit Enter senden</strong><p>Enter sendet die Nachricht, Shift + Enter erzeugt eine neue Zeile.</p></div><label class="switch"><input id="enterToSend" type="checkbox"><span></span></label></div>
+   </section>
+   <section class="settings-page hidden" data-page="data">
+    <h3>Chatverlauf</h3>
+    <div class="settings-option"><div><strong>Chatverlauf auf diesem Gerät speichern</strong><p>Deine Unterhaltungen bleiben lokal in diesem Browser gespeichert.</p></div><label class="switch"><input id="saveHistory" type="checkbox" checked><span></span></label></div>
+    <div class="settings-option"><div><strong>Alle Chats löschen</strong><p>Löscht den gespeicherten Chatverlauf auf diesem Gerät.</p></div><button class="danger-button" id="deleteHistory">Chats löschen</button></div>
+   </section>
+   <section class="settings-page hidden" data-page="about">
+    <h3>D.M.C AI</h3>
+    <p class="about-copy">Dein persönlicher KI-Assistent.</p>
+    <div class="settings-info"><strong>Kostenlos für alle</strong><p>D.M.C AI soll ohne Premium-Abo und ohne kostenpflichtige Zusatzfunktionen angeboten werden. Die Nutzung kann durch kostenlose Server- und KI-Kontingente begrenzt sein.</p></div>
+    <div class="settings-info"><strong>Datenschutz</strong><p>Der Chatverlauf wird – wenn aktiviert – auf diesem Gerät im Browser gespeichert.</p></div>
+   </section>
+  </div>
+ </section>
+</div>
+<script src="/app.js?v=6"></script>
 </body></html>
