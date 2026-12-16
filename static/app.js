@@ -34,3 +34,5 @@ document.getElementById("closeSettings").addEventListener("click",()=>settingsBa
 settingsBackdrop.addEventListener("click",e=>{if(e.target===settingsBackdrop)settingsBackdrop.classList.add("hidden")});
 document.addEventListener("keydown",e=>{if(e.key==="Escape")settingsBackdrop.classList.add("hidden")});
 document.getElementById("deleteHistory").addEventListener("click",()=>{if(confirm("Möchtest du wirklich alle gespeicherten Chats auf diesem Gerät löschen?")){history=[];save();render();settingsBackdrop.classList.add("hidden")}});
+
+render();
