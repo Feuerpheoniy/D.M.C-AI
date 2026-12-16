@@ -187,3 +187,10 @@ body[data-theme="light"] .sidebar-account-button{background:#fff;color:#222;bord
 
 /* Das D.M.C-Logo ersetzt auch das Stern-Symbol beim KI-Avatar */
 .message.assistant .avatar{background:#000 url("/dmc-logo.svg") center/cover no-repeat;color:transparent;font-size:0;border-radius:8px}
+
+
+/* Anklickbare Links in Chatnachrichten */
+.bubble a{color:#8ab4f8;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere;cursor:pointer}
+.bubble a:hover{color:#b7d4ff}
+body[data-theme="light"] .bubble a{color:#175fc2}
+body[data-theme="light"] .bubble a:hover{color:#0b438f}
