@@ -151,3 +151,8 @@ body[data-theme="light"] .chat-list-item:hover,body[data-theme="light"] .chat-li
 body[data-theme="light"] .account-button{background:#fff;color:#222;border-color:#ccc}
 body[data-theme="light"] .auth-mark{background:#eee}
 @media(max-width:720px){.auth-window{padding:25px 20px}.account-button{padding:7px 10px}}
+
+.google-auth-button{width:100%;display:flex;align-items:center;justify-content:center;gap:11px;margin-top:14px;padding:11px 14px;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--text);font:600 13px system-ui;cursor:pointer}
+.google-auth-button:hover{filter:brightness(1.12)}
+.google-g{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#fff;color:#4285f4;font-weight:800;font-size:15px}
+body[data-theme="light"] .google-auth-button{background:#fff;color:#222}
