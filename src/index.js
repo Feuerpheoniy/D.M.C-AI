@@ -1,6 +1,6 @@
 const SYSTEM_PROMPT = "Du bist D.M.C AI, ein hilfreicher, freundlicher und genauer KI-Assistent. Antworte standardmäßig auf Deutsch. Erkläre verständlich, strukturiert und ehrlich. Erfinde keine Fakten oder Quellen. Weise bei Unsicherheit darauf hin und beachte Sicherheit und Privatsphäre.";
 
-const MODEL = "@cf/meta/llama-3.1-8b-instruct";
+const MODEL = "@cf/zai-org/glm-4.7-flash";
 
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
