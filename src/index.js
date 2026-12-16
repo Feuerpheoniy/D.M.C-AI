@@ -134,7 +134,7 @@ export default {
         function extractAnswer(value) {
           if (typeof value === "string") return value;
           if (Array.isArray(value)) return value.map(part => typeof part === "string" ? part : part && typeof part === "object" ? part.text ?? part.content ?? "" : "").join("");
-          if (!value || typeof value !== "object') return "";
+          if (!value || typeof value !== "object") return "";
           for (const candidate of [value.response, value.output_text, value.text, value.content]) {
             const text = extractAnswer(candidate);
             if (text.trim()) return text;
