@@ -55,3 +55,25 @@ textarea::placeholder{color:#999}
 footer>p{text-align:center;margin:9px 0 0}
 .hidden{display:none!important}
 @media(max-width:720px){.sidebar{position:fixed;z-index:5;inset:0 auto 0 0;transform:translateX(-105%);transition:transform .2s;box-shadow:15px 0 45px #0008}.sidebar.open{transform:translateX(0)}.menu{display:block;margin-left:-7px}header{padding:0 15px}.chat{padding:26px 17px 15px}footer{padding:8px 14px 14px}.welcome{margin-top:5vh}.suggestions{grid-template-columns:1fr}.welcome h1{font-size:39px}.sendrow small{max-width:230px}}
+
+
+.settings-link{height:42px;border:0;background:transparent;color:#cfcfcf;border-radius:9px;text-align:left;padding:0 12px;margin-top:6px}
+.settings-link:hover{background:#292929;color:#fff}
+.settings-backdrop{position:fixed;inset:0;z-index:20;background:#0009;display:grid;place-items:center;padding:18px}
+.settings-backdrop.hidden{display:none}
+.settings-panel{width:min(480px,100%);background:#242424;border:1px solid #444;border-radius:18px;padding:22px;box-shadow:0 18px 60px #0008}
+.settings-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px}
+.settings-heading h2{font-size:20px;margin:0}
+.settings-heading button{border:0;background:transparent;color:#ddd;font-size:27px;line-height:1;width:34px;height:34px;border-radius:8px}
+.settings-heading button:hover{background:#383838}
+.setting-row{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:16px 0;border-top:1px solid #3b3b3b;border-bottom:1px solid #3b3b3b}
+.setting-row strong{font-size:14px}
+.setting-row p,.settings-note{font-size:12px;color:#aaa;margin:5px 0 0;line-height:1.5}
+.switch{position:relative;display:inline-block;width:46px;height:26px;flex-shrink:0}
+.switch input{opacity:0;width:0;height:0}
+.switch span{position:absolute;inset:0;background:#555;border-radius:20px;cursor:pointer;transition:.2s}
+.switch span:before{content:"";position:absolute;width:20px;height:20px;left:3px;top:3px;background:white;border-radius:50%;transition:.2s}
+.switch input:checked+span{background:#478b68}
+.switch input:checked+span:before{transform:translateX(20px)}
+.switch input:focus-visible+span{outline:2px solid white;outline-offset:3px}
+.settings-note{margin-top:16px}
