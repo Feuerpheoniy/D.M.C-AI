@@ -1,0 +1,1 @@
+fastapi>=0.115.0\nuvicorn[standard]>=0.30.0\nopenai>=2.0.0\npython-dotenv>=1.0.0\n
