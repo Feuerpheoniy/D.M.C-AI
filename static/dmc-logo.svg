@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1248 1248">
+<rect width="1248" height="1248" fill="#000"/>
+<g fill="#fff">
+<circle cx="0" cy="0" r="372"/>
+<circle cx="1248" cy="0" r="372"/>
+<circle cx="0" cy="1248" r="372"/>
+<circle cx="1248" cy="1248" r="372"/>
+</g>
+<text x="624" y="752" text-anchor="middle" fill="#000" stroke="#fff" stroke-width="8" stroke-linejoin="round" paint-order="stroke" font-family="Impact, 'Arial Black', sans-serif" font-size="290" font-weight="900" textLength="650" lengthAdjust="spacingAndGlyphs">DMC</text>
+</svg>
