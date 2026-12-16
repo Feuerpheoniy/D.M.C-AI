@@ -106,3 +106,15 @@ body[data-theme="light"] .settings-tab:hover,body[data-theme="light"] .settings-
 body[data-theme="light"] .settings-option select{background:#fff;color:#202124;border-color:#ccc}
 body[data-theme="light"] .settings-window{background:#fff}
 @media(max-width:600px){.settings-backdrop{padding:8px}.settings-window{height:94vh;border-radius:12px}.settings-nav{width:125px;padding:18px 8px}.settings-brand{font-size:13px;margin:4px 3px 20px}.settings-tab{font-size:12px;padding:10px 7px}.settings-content{padding:18px 14px}.settings-option{align-items:flex-start;flex-direction:column}.settings-option select{max-width:100%}}
+
+/* Feste App-Hoehe: nur der Chat-Inhalt scrollt */
+html,body{height:100%;overflow:hidden}
+.layout{height:100dvh;min-height:0;overflow:hidden}
+.sidebar{height:100dvh;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+main{height:100dvh;min-height:0;overflow:hidden}
+.chat{min-height:0;overscroll-behavior:contain;overflow-y:auto}
+footer{flex-shrink:0}
+.settings-window{min-height:0}
+.settings-nav{min-height:0;overflow-y:auto;overscroll-behavior:contain}
+.settings-content{min-height:0;overscroll-behavior:contain}
+@media(max-width:720px){.sidebar{height:100dvh;overflow-y:auto}}
