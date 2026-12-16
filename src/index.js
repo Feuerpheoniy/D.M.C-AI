@@ -56,10 +56,25 @@ export default {
           max_tokens: 700,
         });
 
-        const answer =
+        // Workers AI models can return different response shapes.
+        // GLM chat-completions responses commonly place the text in choices[0].message.content.
+        const messageContent = result?.choices?.[0]?.message?.content;
+        const answerValue =
           typeof result === "string"
             ? result
-            : result?.response ?? result?.output_text ?? "";
+            : result?.response ??
+              result?.output_text ??
+              result?.text ??
+              messageContent ??
+              result?.result?.response ??
+              result?.result?.output_text ??
+              "";
+
+        const answer = Array.isArray(answerValue)
+          ? answerValue
+              .map((part) => typeof part === "string" ? part : part?.text ?? "")
+              .join("")
+          : answerValue;
 
         if (typeof answer !== "string" || !answer.trim()) {
           return json({ detail: "Das KI-Modell hat keine lesbare Antwort zurückgegeben." }, 502);
