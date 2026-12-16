@@ -184,3 +184,6 @@ body[data-theme="light"] .profile-form button{background:#222;color:#fff}
 body[data-theme="light"] .sidebar-account-button{background:#fff;color:#222;border-color:#ccc}
 
 .auth-mark{width:58px;height:58px;margin:0 auto 12px;border-radius:14px;background:#000 url("/dmc-logo.webp") center/cover no-repeat;color:transparent;font-size:0}
+
+/* Das D.M.C-Logo ersetzt auch das Stern-Symbol beim KI-Avatar */
+.message.assistant .avatar{background:#000 url("/dmc-logo.webp") center/cover no-repeat;color:transparent;font-size:0;border-radius:8px}
