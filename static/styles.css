@@ -7,7 +7,7 @@ button{cursor:pointer}
 .layout{display:flex;min-height:100vh}
 .sidebar{width:260px;flex-shrink:0;background:var(--sidebar);padding:14px 12px;display:flex;flex-direction:column;border-right:1px solid #252525}
 .brand{display:flex;align-items:center;gap:11px;padding:8px 10px 24px}
-.logo{width:38px;height:38px;flex-shrink:0;border-radius:10px;background:#000 url("/dmc-logo.webp") center/cover no-repeat;color:transparent;display:grid;place-items:center;font-size:0}
+.logo{width:38px;height:38px;flex-shrink:0;border-radius:10px;background:#000 url("/dmc-logo.svg") center/cover no-repeat;color:transparent;display:grid;place-items:center;font-size:0}
 .brand b,.brand small{display:block}
 .brand b{font-size:15px;font-weight:650;letter-spacing:.1px}
 .brand small{font-size:9px;letter-spacing:1.8px;color:#999;margin-top:1px}
@@ -25,7 +25,7 @@ header span{font-weight:400;color:#999}
 .menu{display:none}
 .chat{width:min(820px,100%);margin:0 auto;flex:1;padding:38px 26px 18px;overflow:auto}
 .welcome{max-width:660px;margin:9vh auto 24px;text-align:center}
-.hero{width:64px;height:64px;border-radius:15px;margin:0 auto 19px;display:grid;place-items:center;background:#000 url("/dmc-logo.webp") center/cover no-repeat;color:transparent;font-size:0}
+.hero{width:64px;height:64px;border-radius:15px;margin:0 auto 19px;display:grid;place-items:center;background:#000 url("/dmc-logo.svg") center/cover no-repeat;color:transparent;font-size:0}
 .eyebrow{font-size:10px;letter-spacing:2px;color:#aaa;font-weight:650}
 .welcome h1{font-size:clamp(34px,5.4vw,48px);line-height:1.13;letter-spacing:-1.8px;margin:13px 0 12px;font-weight:650}
 .welcome em{font-style:normal;color:#d0d0d0}
@@ -183,7 +183,7 @@ body[data-theme="light"] .profile-form button{background:#222;color:#fff}
 .sidebar-account-button:hover{background:#383838}
 body[data-theme="light"] .sidebar-account-button{background:#fff;color:#222;border-color:#ccc}
 
-.auth-mark{width:58px;height:58px;margin:0 auto 12px;border-radius:14px;background:#000 url("/dmc-logo.webp") center/cover no-repeat;color:transparent;font-size:0}
+.auth-mark{width:58px;height:58px;margin:0 auto 12px;border-radius:14px;background:#000 url("/dmc-logo.svg") center/cover no-repeat;color:transparent;font-size:0}
 
 /* Das D.M.C-Logo ersetzt auch das Stern-Symbol beim KI-Avatar */
-.message.assistant .avatar{background:#000 url("/dmc-logo.webp") center/cover no-repeat;color:transparent;font-size:0;border-radius:8px}
+.message.assistant .avatar{background:#000 url("/dmc-logo.svg") center/cover no-repeat;color:transparent;font-size:0;border-radius:8px}
