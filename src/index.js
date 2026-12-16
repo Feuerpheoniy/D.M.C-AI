@@ -115,7 +115,7 @@ async function googleAuth(request, env, url) {
       const salt = bytesToBase64(crypto.getRandomValues(new Uint8Array(16)));
       const unusablePasswordHash = bytesToBase64(crypto.getRandomValues(new Uint8Array(32)));
       await env.DB.prepare("INSERT INTO users (id, email, password_hash, password_salt, created_at, username) VALUES (?, ?, ?, ?, ?, ?)")
-        .bind(id, email, unusablePasswordHash, salt, Date.now()).run();
+        .bind(id, email, unusablePasswordHash, salt, Date.now(), null).run();
       user = { id, email };
     }
     const session = await createSession(user.id, env);
@@ -169,7 +169,7 @@ async function authRoutes(request, env, url) {
       const salt = bytesToBase64(crypto.getRandomValues(new Uint8Array(16)));
       const hash = await passwordHash(password, salt);
       try {
-        await env.DB.prepare("INSERT INTO users (id, email, password_hash, password_salt, created_at) VALUES (?, ?, ?, ?, ?)")
+        await env.DB.prepare("INSERT INTO users (id, email, password_hash, password_salt, created_at, username) VALUES (?, ?, ?, ?, ?, ?)")
           .bind(id, email, hash, salt, Date.now(), username).run();
       } catch (error) {
         console.error("Account creation failed:", error);
