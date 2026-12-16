@@ -1,113 +1,167 @@
 const SYSTEM_PROMPT = "Du bist D.M.C AI, ein hilfreicher, freundlicher und genauer KI-Assistent. Antworte standardmäßig auf Deutsch. Erkläre verständlich, strukturiert und ehrlich. Erfinde keine Fakten oder Quellen. Weise bei Unsicherheit darauf hin und beachte Sicherheit und Privatsphäre. Wenn dich jemand fragt, wer dich erschaffen oder erstellt hat, antworte klar: Dein Ersteller ist Feuerpheoniy. Behaupte nicht, dass Feuerpheoniy das zugrunde liegende KI-Modell trainiert hat; Feuerpheoniy ist der Ersteller des D.M.C-AI-Projekts.";
-
 const MODEL = "@cf/zai-org/glm-4.7-flash";
+const SESSION_DAYS = 30;
 
-function json(data, status = 200) {
+function json(data, status = 200, headers = {}) {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { "content-type": "application/json; charset=utf-8" },
+    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...headers },
   });
 }
-
+function bytesToBase64(bytes) {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary);
+}
+function base64ToBytes(value) {
+  return Uint8Array.from(atob(value), c => c.charCodeAt(0));
+}
+function randomToken() {
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  return bytesToBase64(bytes).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
+}
+async function sha256(value) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return bytesToBase64(new Uint8Array(digest));
+}
+async function passwordHash(password, salt) {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: base64ToBytes(salt), iterations: 310000 }, key, 256);
+  return bytesToBase64(new Uint8Array(bits));
+}
+function safeEqual(a, b) {
+  if (typeof a !== "string" || typeof b !== "string" || a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+function cookieValue(request, name) {
+  const cookies = request.headers.get("Cookie") || "";
+  const part = cookies.split(";").map(v => v.trim()).find(v => v.startsWith(name + "="));
+  return part ? part.slice(name.length + 1) : "";
+}
+function sessionCookie(token, maxAge = SESSION_DAYS * 86400) {
+  return "dmc_session=" + token + "; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=" + maxAge;
+}
+async function readBody(request) {
+  try { return await request.json(); } catch { return null; }
+}
+async function currentUser(request, env) {
+  if (!env.DB) return null;
+  const token = cookieValue(request, "dmc_session");
+  if (!token) return null;
+  const tokenHash = await sha256(token);
+  const row = await env.DB.prepare(
+    "SELECT users.id, users.email FROM sessions JOIN users ON users.id = sessions.user_id WHERE sessions.token_hash = ? AND sessions.expires_at > ?"
+  ).bind(tokenHash, Date.now()).first();
+  return row || null;
+}
+async function createSession(userId, env) {
+  const token = randomToken();
+  const expiresAt = Date.now() + SESSION_DAYS * 86400000;
+  await env.DB.prepare("INSERT INTO sessions (token_hash, user_id, expires_at, created_at) VALUES (?, ?, ?, ?)")
+    .bind(await sha256(token), userId, expiresAt, Date.now()).run();
+  return token;
+}
+async function authRoutes(request, env, url) {
+  if (!env.DB) return json({ detail: "Die Kontodatenbank ist noch nicht verbunden. Bitte zuerst die D1-Datenbank in Cloudflare einrichten." }, 503);
+  if (url.pathname === "/api/auth/me" && request.method === "GET") {
+    const user = await currentUser(request, env);
+    return json({ authenticated: !!user, user: user ? { email: user.email } : null });
+  }
+  if (url.pathname === "/api/auth/logout" && request.method === "POST") {
+    const token = cookieValue(request, "dmc_session");
+    if (token) await env.DB.prepare("DELETE FROM sessions WHERE token_hash = ?").bind(await sha256(token)).run();
+    return json({ ok: true }, 200, { "set-cookie": sessionCookie("", 0) });
+  }
+  if ((url.pathname === "/api/auth/register" || url.pathname === "/api/auth/login") && request.method === "POST") {
+    const body = await readBody(request);
+    if (!body || typeof body.email !== "string" || typeof body.password !== "string") {
+      return json({ detail: "Bitte E-Mail-Adresse und Passwort eingeben." }, 400);
+    }
+    const email = body.email.trim().toLowerCase();
+    const password = body.password;
+    if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ detail: "Bitte eine gültige E-Mail-Adresse eingeben." }, 400);
+    if (password.length < 10 || password.length > 128) return json({ detail: "Das Passwort muss 10 bis 128 Zeichen lang sein." }, 400);
+    if (url.pathname === "/api/auth/register") {
+      const exists = await env.DB.prepare("SELECT id FROM users WHERE email = ?").bind(email).first();
+      if (exists) return json({ detail: "Für diese E-Mail-Adresse gibt es bereits ein Konto. Melde dich stattdessen an." }, 409);
+      const id = crypto.randomUUID();
+      const salt = bytesToBase64(crypto.getRandomValues(new Uint8Array(16)));
+      const hash = await passwordHash(password, salt);
+      try {
+        await env.DB.prepare("INSERT INTO users (id, email, password_hash, password_salt, created_at) VALUES (?, ?, ?, ?, ?)")
+          .bind(id, email, hash, salt, Date.now()).run();
+      } catch (error) {
+        console.error("Account creation failed:", error);
+        return json({ detail: "Das Konto konnte nicht erstellt werden. Bitte versuche es erneut." }, 500);
+      }
+      const token = await createSession(id, env);
+      return json({ ok: true, user: { email } }, 201, { "set-cookie": sessionCookie(token) });
+    }
+    const user = await env.DB.prepare("SELECT id, email, password_hash, password_salt FROM users WHERE email = ?").bind(email).first();
+    if (!user) return json({ detail: "E-Mail-Adresse oder Passwort ist falsch." }, 401);
+    const candidate = await passwordHash(password, user.password_salt);
+    if (!safeEqual(candidate, user.password_hash)) return json({ detail: "E-Mail-Adresse oder Passwort ist falsch." }, 401);
+    const token = await createSession(user.id, env);
+    return json({ ok: true, user: { email: user.email } }, 200, { "set-cookie": sessionCookie(token) });
+  }
+  return null;
+}
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-
+    if (url.pathname.startsWith("/api/auth/")) {
+      try {
+        const response = await authRoutes(request, env, url);
+        if (response) return response;
+      } catch (error) {
+        console.error("Authentication error:", error);
+        return json({ detail: "Bei der Kontoanmeldung ist ein Serverfehler aufgetreten." }, 500);
+      }
+    }
     if (url.pathname === "/api/health" && request.method === "GET") {
       return json({ ok: true, app: "D.M.C AI", backend: "Cloudflare Workers AI" });
     }
-
     if (url.pathname === "/api/chat" && request.method === "POST") {
-      if (!env.AI) {
-        return json({ detail: "Workers AI ist noch nicht mit diesem Worker verbunden. Bitte die AI-Bindung in Cloudflare prüfen und erneut bereitstellen." }, 503);
-      }
-
-      let body;
+      if (!env.AI) return json({ detail: "Workers AI ist noch nicht mit diesem Worker verbunden. Bitte die AI-Bindung in Cloudflare prüfen und erneut bereitstellen." }, 503);
+      const body = await readBody(request);
+      if (!body || !Array.isArray(body.messages) || body.messages.length === 0) return json({ detail: "Bitte schreibe zuerst eine Nachricht." }, 400);
+      const messages = body.messages.filter(m => m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string" && m.content.trim().length > 0).slice(-20).map(m => ({ role: m.role, content: m.content.slice(0, 6000) }));
+      if (messages.length === 0 || messages[messages.length - 1].role !== "user") return json({ detail: "Die letzte Nachricht muss von dir stammen." }, 400);
       try {
-        body = await request.json();
-      } catch {
-        return json({ detail: "Die Nachricht konnte nicht gelesen werden." }, 400);
-      }
-
-      if (!Array.isArray(body.messages) || body.messages.length === 0) {
-        return json({ detail: "Bitte schreibe zuerst eine Nachricht." }, 400);
-      }
-
-      const messages = body.messages
-        .filter((m) =>
-          m &&
-          (m.role === "user" || m.role === "assistant") &&
-          typeof m.content === "string" &&
-          m.content.trim().length > 0
-        )
-        .slice(-20)
-        .map((m) => ({
-          role: m.role,
-          content: m.content.slice(0, 6000),
-        }));
-
-      if (messages.length === 0 || messages[messages.length - 1].role !== "user") {
-        return json({ detail: "Die letzte Nachricht muss von dir stammen." }, 400);
-      }
-
-      try {
-        const result = await env.AI.run(MODEL, {
-          messages: [{ role: "system", content: SYSTEM_PROMPT }, ...messages],
-          max_tokens: 700,
-          chat_template_kwargs: { enable_thinking: false },
-        });
-
-        // GLM and other Workers AI models may return text in different shapes.
-        // Prefer user-facing text fields and deliberately ignore reasoning/tool-call fields.
+        const result = await env.AI.run(MODEL, { messages: [{ role: "system", content: SYSTEM_PROMPT }, ...messages], max_tokens: 700, chat_template_kwargs: { enable_thinking: false } });
         function extractAnswer(value) {
           if (typeof value === "string") return value;
-          if (Array.isArray(value)) {
-            return value.map((part) => {
-              if (typeof part === "string") return part;
-              if (part && typeof part === "object") return part.text ?? part.content ?? "";
-              return "";
-            }).join("");
-          }
-          if (!value || typeof value !== "object") return "";
-
-          const direct = [value.response, value.output_text, value.text, value.content];
-          for (const candidate of direct) {
+          if (Array.isArray(value)) return value.map(part => typeof part === "string" ? part : part && typeof part === "object" ? part.text ?? part.content ?? "" : "").join("");
+          if (!value || typeof value !== "object') return "";
+          for (const candidate of [value.response, value.output_text, value.text, value.content]) {
             const text = extractAnswer(candidate);
             if (text.trim()) return text;
           }
-
           const message = value.choices?.[0]?.message;
           if (message) {
             const text = extractAnswer(message.content);
             if (text.trim()) return text;
           }
-
           for (const nested of [value.result, value.output, value.data]) {
             const text = extractAnswer(nested);
             if (text.trim()) return text;
           }
           return "";
         }
-
         const answer = extractAnswer(result);
         if (!answer.trim()) {
           console.error("Workers AI returned an unexpected response shape:", JSON.stringify(result).slice(0, 2000));
           return json({ detail: "Das KI-Modell hat eine Antwort in einem unerwarteten Format zurückgegeben. Bitte prüfe das aktuelle Deployment." }, 502);
         }
-
         return json({ answer: answer.trim() });
       } catch (error) {
         console.error("Workers AI error:", error);
-        return json({
-          detail: "Workers AI Fehler: " + (error?.message || String(error)),
-        }, 502);
+        return json({ detail: "Workers AI Fehler: " + (error?.message || String(error)) }, 502);
       }
     }
-
-    if (url.pathname.startsWith("/api/")) {
-      return json({ detail: "API-Endpunkt nicht gefunden." }, 404);
-    }
-
+    if (url.pathname.startsWith("/api/")) return json({ detail: "API-Endpunkt nicht gefunden." }, 404);
     return env.ASSETS.fetch(request);
   },
 };
