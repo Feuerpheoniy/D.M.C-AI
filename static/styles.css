@@ -156,3 +156,15 @@ body[data-theme="light"] .auth-mark{background:#eee}
 .google-auth-button:hover{filter:brightness(1.12)}
 .google-g{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#fff;color:#4285f4;font-weight:800;font-size:15px}
 body[data-theme="light"] .google-auth-button{background:#fff;color:#222}
+
+/* Einzelne Chats loeschen */
+.chat-list-row{display:flex;align-items:center;gap:3px;min-width:0;border-radius:8px}
+.chat-list-row:hover{background:#292929}
+.chat-list-row .chat-list-item{flex:1;min-width:0;width:auto}
+.chat-delete{flex:0 0 28px;width:28px;height:30px;border:0;border-radius:7px;background:transparent;color:#999;font-size:19px;line-height:1;opacity:0}
+.chat-list-row:hover .chat-delete,.chat-list-row:focus-within .chat-delete{opacity:1}
+.chat-delete:hover{background:#593131;color:#ffd9d6}
+@media(hover:none){.chat-delete{opacity:1}}
+body[data-theme="light"] .chat-list-row:hover{background:#ddd}
+body[data-theme="light"] .chat-delete{color:#666}
+body[data-theme="light"] .chat-delete:hover{background:#f2dada;color:#8a2020}
