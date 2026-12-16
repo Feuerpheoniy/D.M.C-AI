@@ -46,6 +46,36 @@ function sessionCookie(token, maxAge = SESSION_DAYS * 86400) {
 async function readBody(request) {
   try { return await request.json(); } catch { return null; }
 }
+let rateLimitSchemaReady;
+let rateLimitRequests = 0;
+async function ensureRateLimitSchema(env) {
+  if (!rateLimitSchemaReady) {
+    rateLimitSchemaReady = env.DB.prepare(
+      "CREATE TABLE IF NOT EXISTS api_rate_limits (bucket_key TEXT PRIMARY KEY, count INTEGER NOT NULL, expires_at INTEGER NOT NULL)"
+    ).run().catch(error => { rateLimitSchemaReady = null; throw error; });
+  }
+  await rateLimitSchemaReady;
+}
+async function enforceRateLimit(request, env, scope, limit, windowMs) {
+  if (!env.DB) return json({ detail: "Der Sicherheitsschutz ist momentan nicht verfügbar. Bitte versuche es später erneut." }, 503);
+  await ensureRateLimitSchema(env);
+  const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+  const bucket = Math.floor(Date.now() / windowMs);
+  const key = await sha256(scope + ":" + ip + ":" + bucket);
+  const expiresAt = (bucket + 1) * windowMs;
+  const row = await env.DB.prepare(
+    "INSERT INTO api_rate_limits (bucket_key, count, expires_at) VALUES (?, 1, ?) ON CONFLICT(bucket_key) DO UPDATE SET count = count + 1 RETURNING count"
+  ).bind(key, expiresAt).first();
+  rateLimitRequests++;
+  if (rateLimitRequests % 100 === 0) {
+    await env.DB.prepare("DELETE FROM api_rate_limits WHERE expires_at < ?").bind(Date.now()).run();
+  }
+  if (!row || row.count > limit) {
+    const retryAfter = Math.max(1, Math.ceil((expiresAt - Date.now()) / 1000));
+    return json({ detail: "Zu viele Anfragen. Bitte warte kurz und versuche es danach erneut." }, 429, { "retry-after": String(retryAfter) });
+  }
+  return null;
+}
 async function ensureUsernameSchema(env) {
   try { await env.DB.prepare("ALTER TABLE users ADD COLUMN username TEXT").run(); }
   catch (error) {
@@ -204,6 +234,10 @@ export default {
     const url = new URL(request.url);
     if (url.pathname.startsWith("/api/auth/")) {
       try {
+        if ((url.pathname === "/api/auth/login" || url.pathname === "/api/auth/register") && request.method === "POST") {
+          const limited = await enforceRateLimit(request, env, "auth", 5, 15 * 60 * 1000);
+          if (limited) return limited;
+        }
         const response = await authRoutes(request, env, url);
         if (response) return response;
       } catch (error) {
@@ -215,6 +249,13 @@ export default {
       return json({ ok: true, app: "D.M.C AI", backend: "Cloudflare Workers AI" });
     }
     if (url.pathname === "/api/chat" && request.method === "POST") {
+      try {
+        const limited = await enforceRateLimit(request, env, "chat", 30, 60 * 1000);
+        if (limited) return limited;
+      } catch (error) {
+        console.error("Chat rate-limit error:", error);
+        return json({ detail: "Der Sicherheitsschutz ist momentan nicht verfügbar. Bitte versuche es später erneut." }, 503);
+      }
       if (!env.AI) return json({ detail: "Workers AI ist noch nicht mit diesem Worker verbunden. Bitte die AI-Bindung in Cloudflare prüfen und erneut bereitstellen." }, 503);
       const body = await readBody(request);
       if (!body || !Array.isArray(body.messages) || body.messages.length === 0) return json({ detail: "Bitte schreibe zuerst eine Nachricht." }, 400);
