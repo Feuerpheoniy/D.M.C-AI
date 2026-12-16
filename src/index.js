@@ -328,6 +328,14 @@ async function searchWeb(query, env) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname.startsWith("/api/") && ["POST", "PUT", "PATCH", "DELETE"].includes(request.method)) {
+      const origin = request.headers.get("Origin");
+      const fetchSite = request.headers.get("Sec-Fetch-Site");
+      const contentType = (request.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
+      if (!origin || origin !== url.origin || (fetchSite && fetchSite !== "same-origin") || contentType !== "application/json") {
+        return json({ detail: "Diese Anfrage wurde aus Sicherheitsgründen abgelehnt." }, 403);
+      }
+    }
     if (url.pathname.startsWith("/api/auth/")) {
       try {
         if ((url.pathname === "/api/auth/login" || url.pathname === "/api/auth/register") && request.method === "POST") {
