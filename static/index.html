@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101827"><meta name="description" content="D.M.C AI – dein persönlicher KI-Assistent">
+<link rel="manifest" href="/static/manifest.webmanifest"><link rel="icon" href="/static/icon.svg">
+<link rel="stylesheet" href="/static/styles.css"><title>D.M.C AI</title>
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar" id="sidebar">
+ <div class="brand"><div class="logo">✦</div><div><b>D.M.C AI</b><small>PERSONAL AI</small></div></div>
+ <button class="new" id="newChat">＋ Neuer Chat</button>
+ <p class="label">DEIN BEREICH</p><div class="nav active">▣　Chat</div>
+ <div class="bottom">Schritt 1 · Projektprototyp</div>
+</aside>
+<main>
+<header><button class="menu" id="menu">☰</button><div><i></i> D.M.C AI <span>· Online-KI</span></div><button id="clear" class="clear" title="Chat leeren">⌫</button></header>
+<section class="chat" id="chat">
+ <div class="welcome" id="welcome">
+  <div class="hero">✦</div><p class="eyebrow">DEIN PERSÖNLICHER KI-ASSISTENT</p>
+  <h1>Was kann ich<br><em>für dich tun?</em></h1>
+  <p class="sub">Stelle eine Frage, entwickle eine Idee oder starte ein neues Projekt.</p>
+  <div class="suggestions">
+   <button data-prompt="Erkläre mir künstliche Intelligenz einfach.">✧　<strong>KI verstehen</strong><small>Erkläre mir künstliche Intelligenz</small></button>
+   <button data-prompt="Hilf mir, ein Programmierprojekt zu planen.">⌘　<strong>Programmieren</strong><small>Ein neues Projekt planen</small></button>
+   <button data-prompt="Gib mir drei kreative Ideen für heute.">◇　<strong>Kreativ werden</strong><small>Neue Ideen entdecken</small></button>
+   <button data-prompt="Erstelle einen Lernplan für ein Schulthema.">▤　<strong>Lernen</strong><small>Ein Thema besser verstehen</small></button>
+  </div>
+ </div>
+ <div id="messages" class="messages" aria-live="polite"></div>
+</section>
+<footer><form id="form"><textarea id="input" rows="1" maxlength="12000" placeholder="Nachricht an D.M.C AI..." aria-label="Deine Nachricht"></textarea><div class="sendrow"><small>D.M.C AI kann Fehler machen. Prüfe wichtige Informationen.</small><button id="send" type="submit">↑</button></div></form><p>Deine Chats werden auf diesem Gerät gespeichert.</p></footer>
+</main></div>
+<script src="/static/app.js"></script>
+</body></html>
