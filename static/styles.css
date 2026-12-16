@@ -118,3 +118,10 @@ footer{flex-shrink:0}
 .settings-nav{min-height:0;overflow-y:auto;overscroll-behavior:contain}
 .settings-content{min-height:0;overscroll-behavior:contain}
 @media(max-width:720px){.sidebar{height:100dvh;overflow-y:auto}}
+
+.chat-list-label{margin-top:22px}
+.chat-list{display:flex;flex-direction:column;gap:3px;overflow-y:auto;min-height:0;max-height:min(42vh,360px);padding:0 2px 8px;overscroll-behavior:contain}
+.chat-list-item{width:100%;border:0;background:transparent;color:#cfcfcf;border-radius:8px;padding:9px 10px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
+.chat-list-item:hover,.chat-list-item.active{background:#292929;color:#fff}
+body[data-theme="light"] .chat-list-item{color:#444}
+body[data-theme="light"] .chat-list-item:hover,body[data-theme="light"] .chat-list-item.active{background:#ddd;color:#111}
