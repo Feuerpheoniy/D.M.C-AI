@@ -32,3 +32,16 @@ In `.env` kannst du `OPENAI_MODEL` auf ein Modell ändern, das für deinen API-Z
 ## Stand
 Enthalten: Chat-Oberfläche, mobile Darstellung, Chatverlauf im Browser, FastAPI-Backend, API-Endpunkt und PWA-Grundgerüst.
 Noch nicht enthalten: Benutzerkonten, Cloud-Synchronisierung, Datei-Uploads, Sprachfunktionen, Bildgenerierung und Websuche. Für einen öffentlichen Betrieb fehlen außerdem Authentifizierung, Rate-Limits, HTTPS-Konfiguration und eine sichere serverseitige Chat-Datenbank.
+
+
+## Online bereitstellen (Render)
+
+Die Datei `render.yaml` enthält die Start- und Build-Konfiguration für Render.
+
+1. Öffne [Render](https://render.com/) und melde dich an.
+2. Wähle **New** → **Blueprint** und verbinde dein GitHub-Konto.
+3. Wähle das Repository `Feuerpheoniy/D.M.C-AI` aus und starte die Bereitstellung.
+4. Trage bei den abgefragten Umgebungsvariablen `OPENAI_API_KEY` deinen API-Schlüssel und bei `OPENAI_MODEL` ein Modell ein, das für deinen API-Zugang verfügbar ist.
+5. Warte, bis Render den Dienst bereitgestellt hat. Öffne anschließend die angezeigte Website-Adresse. Der Test-Endpunkt lautet `/api/health`.
+
+**Wichtig:** Den API-Schlüssel nur in den Environment-Variablen des Hosting-Anbieters hinterlegen, niemals in einer GitHub-Datei. OpenAI-API-Nutzung und Hosting können Kosten verursachen; kläre Konto und mögliche Zahlungen mit einem Elternteil. Ein erfolgreicher GitHub-Commit bedeutet noch nicht, dass die App bereits online läuft.
