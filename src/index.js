@@ -63,7 +63,14 @@ async function createSession(userId, env) {
     .bind(await sha256(token), userId, expiresAt, Date.now()).run();
   return token;
 }
-function redirect(url, headers = {}) { return new Response(null, { status: 302, headers: { location: url, ...headers } }); }
+function redirect(url, headers = {}) {
+  const responseHeaders = new Headers({ location: url });
+  for (const [name, value] of Object.entries(headers)) {
+    if (name.toLowerCase() === "set-cookie" && Array.isArray(value)) value.forEach(cookie => responseHeaders.append("set-cookie", cookie));
+    else responseHeaders.set(name, value);
+  }
+  return new Response(null, { status: 302, headers: responseHeaders });
+}
 function stateCookie(value, maxAge = 600) { return "dmc_google_state=" + value + "; HttpOnly; Secure; SameSite=Lax; Path=/api/auth/google; Max-Age=" + maxAge; }
 async function googleAuth(request, env, url) {
   if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) return json({ detail: "Google-Anmeldung ist noch nicht konfiguriert. Bitte zuerst die Google-OAuth-Zugangsdaten in Cloudflare hinterlegen." }, 503);
