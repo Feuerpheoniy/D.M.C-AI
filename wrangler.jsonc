@@ -11,5 +11,12 @@
   },
   "ai": {
     "binding": "AI"
-  }
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "dmc-ai-users",
+      "database_id": "20ec1517-97c2-4e04-bf05-46bac7d34d1d"
+    }
+  ]
 }
