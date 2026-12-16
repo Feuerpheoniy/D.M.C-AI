@@ -46,13 +46,20 @@ function sessionCookie(token, maxAge = SESSION_DAYS * 86400) {
 async function readBody(request) {
   try { return await request.json(); } catch { return null; }
 }
+async function ensureUsernameSchema(env) {
+  try { await env.DB.prepare("ALTER TABLE users ADD COLUMN username TEXT").run(); }
+  catch (error) {
+    if (!String(error?.message || error).toLowerCase().includes("duplicate column")) throw error;
+  }
+  await env.DB.prepare("CREATE UNIQUE INDEX IF NOT EXISTS users_username_unique ON users(username COLLATE NOCASE) WHERE username IS NOT NULL AND username <> ''").run();
+}
 async function currentUser(request, env) {
   if (!env.DB) return null;
   const token = cookieValue(request, "dmc_session");
   if (!token) return null;
   const tokenHash = await sha256(token);
   const row = await env.DB.prepare(
-    "SELECT users.id, users.email FROM sessions JOIN users ON users.id = sessions.user_id WHERE sessions.token_hash = ? AND sessions.expires_at > ?"
+    "SELECT users.id, users.email, users.username FROM sessions JOIN users ON users.id = sessions.user_id WHERE sessions.token_hash = ? AND sessions.expires_at > ?"
   ).bind(tokenHash, Date.now()).first();
   return row || null;
 }
@@ -107,7 +114,7 @@ async function googleAuth(request, env, url) {
       const id = crypto.randomUUID();
       const salt = bytesToBase64(crypto.getRandomValues(new Uint8Array(16)));
       const unusablePasswordHash = bytesToBase64(crypto.getRandomValues(new Uint8Array(32)));
-      await env.DB.prepare("INSERT INTO users (id, email, password_hash, password_salt, created_at) VALUES (?, ?, ?, ?, ?)")
+      await env.DB.prepare("INSERT INTO users (id, email, password_hash, password_salt, created_at, username) VALUES (?, ?, ?, ?, ?, ?)")
         .bind(id, email, unusablePasswordHash, salt, Date.now()).run();
       user = { id, email };
     }
@@ -118,9 +125,24 @@ async function googleAuth(request, env, url) {
 }
 async function authRoutes(request, env, url) {
   if (!env.DB) return json({ detail: "Die Kontodatenbank ist noch nicht verbunden. Bitte zuerst die D1-Datenbank in Cloudflare einrichten." }, 503);
+  await ensureUsernameSchema(env);
   if (url.pathname === "/api/auth/me" && request.method === "GET") {
     const user = await currentUser(request, env);
-    return json({ authenticated: !!user, user: user ? { email: user.email } : null });
+    return json({ authenticated: !!user, user: user ? { email: user.email, username: user.username || user.email.split("@")[0], hasCustomUsername: !!user.username } : null });
+  }
+  if (url.pathname === "/api/auth/profile" && request.method === "PATCH") {
+    const user = await currentUser(request, env);
+    if (!user) return json({ detail: "Bitte melde dich zuerst an." }, 401);
+    const body = await readBody(request);
+    const username = typeof body?.username === "string" ? body.username.trim() : "";
+    if (!/^[A-Za-z0-9_]{3,20}$/.test(username)) return json({ detail: "Der Benutzername muss 3–20 Zeichen lang sein und darf nur Buchstaben, Zahlen und Unterstriche enthalten." }, 400);
+    try {
+      await env.DB.prepare("UPDATE users SET username = ? WHERE id = ?").bind(username, user.id).run();
+    } catch (error) {
+      if (String(error?.message || error).toLowerCase().includes("unique")) return json({ detail: "Dieser Benutzername ist bereits vergeben." }, 409);
+      throw error;
+    }
+    return json({ ok: true, user: { email: user.email, username, hasCustomUsername: true } });
   }
   if (url.pathname === "/api/auth/logout" && request.method === "POST") {
     const token = cookieValue(request, "dmc_session");
@@ -137,6 +159,10 @@ async function authRoutes(request, env, url) {
     if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json({ detail: "Bitte eine gültige E-Mail-Adresse eingeben." }, 400);
     if (password.length < 10 || password.length > 128) return json({ detail: "Das Passwort muss 10 bis 128 Zeichen lang sein." }, 400);
     if (url.pathname === "/api/auth/register") {
+      const username = typeof body.username === "string" ? body.username.trim() : "";
+      if (!/^[A-Za-z0-9_]{3,20}$/.test(username)) return json({ detail: "Der Benutzername muss 3–20 Zeichen lang sein und darf nur Buchstaben, Zahlen und Unterstriche enthalten." }, 400);
+      const taken = await env.DB.prepare("SELECT id FROM users WHERE username = ? COLLATE NOCASE").bind(username).first();
+      if (taken) return json({ detail: "Dieser Benutzername ist bereits vergeben." }, 409);
       const exists = await env.DB.prepare("SELECT id FROM users WHERE email = ?").bind(email).first();
       if (exists) return json({ detail: "Für diese E-Mail-Adresse gibt es bereits ein Konto. Melde dich stattdessen an." }, 409);
       const id = crypto.randomUUID();
@@ -144,7 +170,7 @@ async function authRoutes(request, env, url) {
       const hash = await passwordHash(password, salt);
       try {
         await env.DB.prepare("INSERT INTO users (id, email, password_hash, password_salt, created_at) VALUES (?, ?, ?, ?, ?)")
-          .bind(id, email, hash, salt, Date.now()).run();
+          .bind(id, email, hash, salt, Date.now(), username).run();
       } catch (error) {
         console.error("Account creation failed:", error);
         return json({ detail: "Das Konto konnte nicht erstellt werden. Bitte versuche es erneut." }, 500);
@@ -156,7 +182,7 @@ async function authRoutes(request, env, url) {
         console.error("Registration session creation failed:", error);
         return json({ detail: "Das Konto wurde angelegt, aber die Anmeldungssitzung konnte nicht erstellt werden. Bitte prüfe die D1-Tabelle sessions." }, 500);
       }
-      return json({ ok: true, user: { email } }, 201, { "set-cookie": sessionCookie(token) });
+      return json({ ok: true, user: { email, username, hasCustomUsername: true } }, 201, { "set-cookie": sessionCookie(token) });
     }
     const user = await env.DB.prepare("SELECT id, email, password_hash, password_salt FROM users WHERE email = ?").bind(email).first();
     if (!user) return json({ detail: "E-Mail-Adresse oder Passwort ist falsch." }, 401);
@@ -169,7 +195,7 @@ async function authRoutes(request, env, url) {
       console.error("Login session creation failed:", error);
       return json({ detail: "Deine Zugangsdaten wurden geprüft, aber die Anmeldungssitzung konnte nicht erstellt werden. Bitte prüfe die D1-Tabelle sessions." }, 500);
     }
-    return json({ ok: true, user: { email: user.email } }, 200, { "set-cookie": sessionCookie(token) });
+    return json({ ok: true, user: { email: user.email, username: user.username || user.email.split("@")[0], hasCustomUsername: !!user.username } }, 200, { "set-cookie": sessionCookie(token) });
   }
   return null;
 }
