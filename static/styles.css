@@ -194,3 +194,18 @@ body[data-theme="light"] .sidebar-account-button{background:#fff;color:#222;bord
 .bubble a:hover{color:#b7d4ff}
 body[data-theme="light"] .bubble a{color:#175fc2}
 body[data-theme="light"] .bubble a:hover{color:#0b438f}
+
+
+/* Quellen der integrierten Websuche */
+.message-content{min-width:0;max-width:calc(100% - 44px);flex:1}
+.message-content .bubble{max-width:100%}
+.source-list{margin-top:14px;padding-top:10px;border-top:1px solid var(--line);display:grid;gap:7px;max-width:620px}
+.source-heading{font-size:12px;font-weight:650;color:var(--muted);margin-bottom:2px}
+.source-item{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--text);text-decoration:none;min-width:0}
+.source-item:hover{border-color:#777;background:#383838}
+.source-number{width:23px;height:23px;flex:0 0 23px;border-radius:6px;background:#454545;display:grid;place-items:center;font-size:11px;color:#eee}
+.source-details{display:grid;min-width:0;gap:2px}
+.source-details strong{font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.source-details small{font-size:10px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body[data-theme="light"] .source-item{background:#fff}
+body[data-theme="light"] .source-item:hover{background:#f2f2f2}
