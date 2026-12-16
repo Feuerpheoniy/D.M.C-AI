@@ -69,7 +69,7 @@ export default {
       } catch (error) {
         console.error("Workers AI error:", error);
         return json({
-          detail: "Die KI konnte gerade nicht antworten. Prüfe, ob Workers AI aktiviert ist und das tägliche kostenlose Kontingent noch verfügbar ist.",
+          detail: "Workers AI Fehler: " + (error?.message || String(error)),
         }, 502);
       }
     }
