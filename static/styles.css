@@ -100,7 +100,7 @@ footer>p{text-align:center;margin:9px 0 0}
 .settings-info p{max-width:520px}
 body[data-theme="light"]{--bg:#f7f7f8;--sidebar:#eeeeef;--panel:#fff;--line:#d7d7da;--text:#202124;--muted:#65676b;--accent:#202124;color-scheme:light}
 body[data-theme="light"] .sidebar{border-color:#ddd}
-body[data-theme="light"] .logo,body[data-theme="light"] .hero,body[data-theme="light"] .suggestions button,body[data-theme="light"] form,body[data-theme="light"] .user .bubble{background:#fff;color:#202124;border-color:#ddd}
+body[data-theme="light"] .suggestions button,body[data-theme="light"] form,body[data-theme="light"] .user .bubble{background:#fff;color:#202124;border-color:#ddd}
 body[data-theme="light"] .settings-nav{background:#f0f0f1}
 body[data-theme="light"] .settings-tab:hover,body[data-theme="light"] .settings-tab.active{background:#ddd}
 body[data-theme="light"] .settings-option select{background:#fff;color:#202124;border-color:#ccc}
