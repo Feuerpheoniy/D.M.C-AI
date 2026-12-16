@@ -54,30 +54,45 @@ export default {
         const result = await env.AI.run(MODEL, {
           messages: [{ role: "system", content: SYSTEM_PROMPT }, ...messages],
           max_tokens: 700,
+          chat_template_kwargs: { enable_thinking: false },
         });
 
-        // Workers AI models can return different response shapes.
-        // GLM chat-completions responses commonly place the text in choices[0].message.content.
-        const messageContent = result?.choices?.[0]?.message?.content;
-        const answerValue =
-          typeof result === "string"
-            ? result
-            : result?.response ??
-              result?.output_text ??
-              result?.text ??
-              messageContent ??
-              result?.result?.response ??
-              result?.result?.output_text ??
-              "";
+        // GLM and other Workers AI models may return text in different shapes.
+        // Prefer user-facing text fields and deliberately ignore reasoning/tool-call fields.
+        function extractAnswer(value) {
+          if (typeof value === "string") return value;
+          if (Array.isArray(value)) {
+            return value.map((part) => {
+              if (typeof part === "string") return part;
+              if (part && typeof part === "object") return part.text ?? part.content ?? "";
+              return "";
+            }).join("");
+          }
+          if (!value || typeof value !== "object") return "";
 
-        const answer = Array.isArray(answerValue)
-          ? answerValue
-              .map((part) => typeof part === "string" ? part : part?.text ?? "")
-              .join("")
-          : answerValue;
+          const direct = [value.response, value.output_text, value.text, value.content];
+          for (const candidate of direct) {
+            const text = extractAnswer(candidate);
+            if (text.trim()) return text;
+          }
 
-        if (typeof answer !== "string" || !answer.trim()) {
-          return json({ detail: "Das KI-Modell hat keine lesbare Antwort zurückgegeben." }, 502);
+          const message = value.choices?.[0]?.message;
+          if (message) {
+            const text = extractAnswer(message.content);
+            if (text.trim()) return text;
+          }
+
+          for (const nested of [value.result, value.output, value.data]) {
+            const text = extractAnswer(nested);
+            if (text.trim()) return text;
+          }
+          return "";
+        }
+
+        const answer = extractAnswer(result);
+        if (!answer.trim()) {
+          console.error("Workers AI returned an unexpected response shape:", JSON.stringify(result).slice(0, 2000));
+          return json({ detail: "Das KI-Modell hat eine Antwort in einem unerwarteten Format zurückgegeben. Bitte prüfe das aktuelle Deployment." }, 502);
         }
 
         return json({ answer: answer.trim() });
