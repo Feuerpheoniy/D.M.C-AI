@@ -103,6 +103,36 @@ async function enforceRateLimit(request, env, scope, limit, windowMs) {
   }
   return null;
 }
+function normalizeCheckableUrl(value) {
+  if (typeof value !== "string" || value.length > 2048) return null;
+  let parsed;
+  try { parsed = new URL(value.trim()); } catch { return null; }
+  if (!["http:", "https:"].includes(parsed.protocol) || parsed.username || parsed.password) return null;
+  const host = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, "");
+  if (!host || host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") ||
+      host === "0.0.0.0" || host === "::1" || /^127\./.test(host) ||
+      /^10\./.test(host) || /^192\.168\./.test(host) ||
+      /^169\.254\./.test(host) || /^172\.(1[6-9]|2\d|3[01])\./.test(host)) return null;
+  parsed.hash = "";
+  return parsed.toString();
+}
+async function checkWebRisk(url, env) {
+  if (!env.WEBRISK_API_KEY) return { status: "unavailable", reason: "not_configured" };
+  const endpoint = new URL("https://webrisk.googleapis.com/v1/uris:search");
+  endpoint.searchParams.set("key", env.WEBRISK_API_KEY);
+  endpoint.searchParams.set("uri", url);
+  endpoint.searchParams.append("threatTypes", "MALWARE");
+  endpoint.searchParams.append("threatTypes", "SOCIAL_ENGINEERING");
+  endpoint.searchParams.append("threatTypes", "UNWANTED_SOFTWARE");
+  const response = await fetch(endpoint.toString(), { method: "GET", signal: AbortSignal.timeout(7000) });
+  if (!response.ok) {
+    console.error("Web Risk lookup failed:", response.status);
+    return { status: "unavailable", reason: "provider_error" };
+  }
+  const data = await response.json();
+  if (data.threat) return { status: "unsafe", threats: Array.isArray(data.threat.threatTypes) ? data.threat.threatTypes : [] };
+  return { status: "no_match" };
+}
 async function ensureUsernameSchema(env) {
   try { await env.DB.prepare("ALTER TABLE users ADD COLUMN username TEXT").run(); }
   catch (error) {
@@ -274,6 +304,25 @@ export default {
       } catch (error) {
         console.error("Authentication error:", error);
         return json({ detail: "Bei der Kontoanmeldung ist ein Serverfehler aufgetreten." }, 500);
+      }
+    }
+    if (url.pathname === "/api/check-link" && request.method === "POST") {
+      try {
+        const limited = await enforceRateLimit(request, env, "link-check", 20, 60 * 1000);
+        if (limited) return limited;
+        const parsedBody = await readBody(request);
+        if (!parsedBody.ok) return json({ detail: parsedBody.error === "too_large" ? "Die Anfrage ist zu groß." : "Ungültige Anfrage." }, parsedBody.error === "too_large" ? 413 : 400);
+        const checkedUrl = normalizeCheckableUrl(parsedBody.value.url);
+        if (!checkedUrl) return json({ detail: "Bitte gib eine gültige öffentliche HTTP- oder HTTPS-Adresse ohne Zugangsdaten ein." }, 400);
+        const result = await checkWebRisk(checkedUrl, env);
+        if (result.status === "unavailable" && result.reason === "not_configured") {
+          return json({ status: "unavailable", message: "Die externe Linkprüfung ist noch nicht eingerichtet." }, 503);
+        }
+        if (result.status === "unavailable") return json({ status: "unavailable", message: "Der Sicherheitsdienst ist momentan nicht erreichbar. Der Link wurde nicht als sicher bestätigt." }, 502);
+        return json({ status: result.status, threats: result.threats || [], checkedUrl, provider: "Google Web Risk" });
+      } catch (error) {
+        console.error("Link check error:", error);
+        return json({ status: "unavailable", message: "Die Linkprüfung ist momentan nicht verfügbar." }, 503);
       }
     }
     if (url.pathname === "/api/health" && request.method === "GET") {
