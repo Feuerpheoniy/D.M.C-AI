@@ -52,7 +52,9 @@ async function ensureRateLimitSchema(env) {
   if (!rateLimitSchemaReady) {
     rateLimitSchemaReady = env.DB.prepare(
       "CREATE TABLE IF NOT EXISTS api_rate_limits (bucket_key TEXT PRIMARY KEY, count INTEGER NOT NULL, expires_at INTEGER NOT NULL)"
-    ).run().catch(error => { rateLimitSchemaReady = null; throw error; });
+    ).run().then(() => env.DB.prepare(
+      "CREATE INDEX IF NOT EXISTS api_rate_limits_expiry_idx ON api_rate_limits(expires_at)"
+    ).run()).catch(error => { rateLimitSchemaReady = null; throw error; });
   }
   await rateLimitSchemaReady;
 }
