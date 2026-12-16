@@ -149,14 +149,26 @@ async function authRoutes(request, env, url) {
         console.error("Account creation failed:", error);
         return json({ detail: "Das Konto konnte nicht erstellt werden. Bitte versuche es erneut." }, 500);
       }
-      const token = await createSession(id, env);
+      let token;
+      try {
+        token = await createSession(id, env);
+      } catch (error) {
+        console.error("Registration session creation failed:", error);
+        return json({ detail: "Das Konto wurde angelegt, aber die Anmeldungssitzung konnte nicht erstellt werden. Bitte prüfe die D1-Tabelle sessions." }, 500);
+      }
       return json({ ok: true, user: { email } }, 201, { "set-cookie": sessionCookie(token) });
     }
     const user = await env.DB.prepare("SELECT id, email, password_hash, password_salt FROM users WHERE email = ?").bind(email).first();
     if (!user) return json({ detail: "E-Mail-Adresse oder Passwort ist falsch." }, 401);
     const candidate = await passwordHash(password, user.password_salt);
     if (!safeEqual(candidate, user.password_hash)) return json({ detail: "E-Mail-Adresse oder Passwort ist falsch." }, 401);
-    const token = await createSession(user.id, env);
+    let token;
+    try {
+      token = await createSession(user.id, env);
+    } catch (error) {
+      console.error("Login session creation failed:", error);
+      return json({ detail: "Deine Zugangsdaten wurden geprüft, aber die Anmeldungssitzung konnte nicht erstellt werden. Bitte prüfe die D1-Tabelle sessions." }, 500);
+    }
     return json({ ok: true, user: { email: user.email } }, 200, { "set-cookie": sessionCookie(token) });
   }
   return null;
