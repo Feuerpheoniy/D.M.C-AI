@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://d-m-c-ai.dmcai.workers.dev/sitemap.xml
