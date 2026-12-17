@@ -49,9 +49,9 @@ function apply(){
  const lang=chosen(),values=rows[lang]||rows.en,localized=extra[lang]||{},map=new Map(keys.map((k,i)=>[k,localized[i]||values[i]||rows.en[i]||k]));
  document.documentElement.lang=lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr";
  applying=true;
- const walk=node=>{if(node.nodeType===Node.TEXT_NODE){if(!originalText.has(node))originalText.set(node,node.nodeValue);const original=originalText.get(node),raw=original.trim();if(map.has(raw))node.nodeValue=original.replace(raw,map.get(raw));}else if(node.nodeType===Node.ELEMENT_NODE){if(node.matches("script,style,textarea"))return;let saved=originalAttrs.get(node);if(!saved){saved={};for(const attr of ["placeholder","aria-label","title"])saved[attr]=node.getAttribute(attr);originalAttrs.set(node,saved)}for(const attr of ["placeholder","aria-label","title"]){const v=saved[attr];if(v&&map.has(v))node.setAttribute(attr,map.get(v))}node.childNodes.forEach(walk)}};
+ const walk=node=>{if(node.nodeType===Node.TEXT_NODE){if(!originalText.has(node))originalText.set(node,node.nodeValue);const original=originalText.get(node),raw=original.trim();if(map.has(raw)){const translated=original.replace(raw,map.get(raw));if(node.nodeValue!==translated)node.nodeValue=translated;}}else if(node.nodeType===Node.ELEMENT_NODE){if(node.matches("script,style,textarea"))return;let saved=originalAttrs.get(node);if(!saved){saved={};for(const attr of ["placeholder","aria-label","title"])saved[attr]=node.getAttribute(attr);originalAttrs.set(node,saved)}for(const attr of ["placeholder","aria-label","title"]){const v=saved[attr];if(v&&map.has(v)&&node.getAttribute(attr)!==map.get(v))node.setAttribute(attr,map.get(v))}node.childNodes.forEach(walk)}};
  walk(document.body);
- document.querySelectorAll("#languageChoice option").forEach(o=>{if(o.value==="auto")o.textContent=values[keys.indexOf("Automatisch erkennen")]||"Detect automatically"});
+ document.querySelectorAll("#languageChoice option").forEach(o=>{if(o.value==="auto"){const label=(extra[lang]&&extra[lang][44])||values[keys.indexOf("Automatisch erkennen")]||"Detect automatically";if(o.textContent!==label)o.textContent=label;}});
  applying=false;
 }
 let pending=false;const observer=new MutationObserver(()=>{if(applying||pending)return;pending=true;queueMicrotask(()=>{pending=false;apply()})});
