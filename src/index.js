@@ -98,19 +98,38 @@ async function ensureRateLimitSchema(env) {
 async function enforceRateLimit(request, env, scope, limit, windowMs) {
   if (!env.DB) return json({ detail: "Der Sicherheitsschutz ist momentan nicht verfügbar. Bitte versuche es später erneut." }, 503);
   await ensureRateLimitSchema(env);
+  const now = Date.now();
   const ip = request.headers.get("CF-Connecting-IP") || "unknown";
-  const bucket = Math.floor(Date.now() / windowMs);
+  const bucketSize = scope === "auth" ? 60 * 1000 : windowMs;
+  const bucket = Math.floor(now / bucketSize);
   const key = await sha256(scope + ":" + ip + ":" + bucket);
-  const expiresAt = (bucket + 1) * windowMs;
+  const expiresAt = scope === "auth"
+    ? (bucket + 16) * bucketSize
+    : (bucket + 1) * windowMs;
   const row = await env.DB.prepare(
     "INSERT INTO api_rate_limits (bucket_key, count, expires_at) VALUES (?, 1, ?) ON CONFLICT(bucket_key) DO UPDATE SET count = count + 1 RETURNING count"
   ).bind(key, expiresAt).first();
   rateLimitRequests++;
   if (rateLimitRequests % 100 === 0) {
-    await env.DB.prepare("DELETE FROM api_rate_limits WHERE expires_at < ?").bind(Date.now()).run();
+    await env.DB.prepare("DELETE FROM api_rate_limits WHERE expires_at < ?").bind(now).run();
   }
-  if (!row || row.count > limit) {
-    const retryAfter = Math.max(1, Math.ceil((expiresAt - Date.now()) / 1000));
+  let requestCount = row?.count || 0;
+  if (scope === "auth") {
+    const keys = await Promise.all(
+      Array.from({ length: 15 }, (_, index) =>
+        sha256(scope + ":" + ip + ":" + (bucket - index))
+      )
+    );
+    const placeholders = keys.map(() => "?").join(", ");
+    const recent = await env.DB.prepare(
+      "SELECT COALESCE(SUM(count), 0) AS total FROM api_rate_limits WHERE bucket_key IN (" + placeholders + ")"
+    ).bind(...keys).first();
+    requestCount = Number(recent?.total || 0);
+  }
+  if (!row || requestCount > limit) {
+    const retryAfter = scope === "auth"
+      ? Math.max(1, Math.ceil((bucketSize - (now % bucketSize)) / 1000))
+      : Math.max(1, Math.ceil((expiresAt - now) / 1000));
     return json({ detail: "Zu viele Anfragen. Bitte warte kurz und versuche es danach erneut." }, 429, { "retry-after": String(retryAfter) });
   }
   return null;
