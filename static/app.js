@@ -27,26 +27,27 @@ function cleanupAudio(){
 }
 function stopRecording(reason="manual"){
  if(!isRecording)return;
- isRecording=false;
+ isRecording=false;isTranscribing=true;dictateButton.disabled=true;
  if(silenceFrame!==null){cancelAnimationFrame(silenceFrame);silenceFrame=null}
- if(mediaRecorder&&mediaRecorder.state!=="inactive"){
-  mediaRecorder.onstop=async()=>{
-   const type=mediaRecorder.mimeType||audioChunks[0]?.type||"audio/webm";
+ const recorder=mediaRecorder;
+ if(recorder&&recorder.state!=="inactive"){
+  recorder.onstop=async()=>{
+   const type=recorder.mimeType||audioChunks[0]?.type||"audio/webm";
    const blob=new Blob(audioChunks,{type});
    cleanupAudio();showMicIdle();mediaRecorder=null;
-   if(reason==="no-speech"){dictationStatus.textContent="Ich habe keine Sprache erkannt. Tippe auf das Mikrofon und versuche es erneut.";return}
-   if(blob.size<1200){dictationStatus.textContent="Die Aufnahme war zu kurz. Bitte sprich etwas länger.";return}
+   if(reason==="no-speech"){isTranscribing=false;dictateButton.disabled=false;dictationStatus.textContent="Ich habe keine Sprache erkannt. Tippe auf das Mikrofon und versuche es erneut.";return}
+   if(blob.size<1200){isTranscribing=false;dictateButton.disabled=false;dictationStatus.textContent="Die Aufnahme war zu kurz. Bitte sprich etwas länger.";return}
    await transcribeAudio(blob);
   };
-  mediaRecorder.stop();
- }else{cleanupAudio();showMicIdle();dictationStatus.textContent="Die Aufnahme konnte nicht beendet werden."}
+  recorder.stop();
+ }else{cleanupAudio();showMicIdle();isTranscribing=false;dictateButton.disabled=false;dictationStatus.textContent="Die Aufnahme konnte nicht beendet werden."}
 }
 function watchForSilence(){
  if(!isRecording||!analyser)return;
  const samples=new Uint8Array(analyser.fftSize);analyser.getByteTimeDomainData(samples);
  let sum=0;for(let i=0;i<samples.length;i++){const value=(samples[i]-128)/128;sum+=value*value}
  const rms=Math.sqrt(sum/samples.length),now=Date.now();
- if(rms>0.025){heardVoice=true;lastVoiceAt=now}
+ if(rms>0.018){heardVoice=true;lastVoiceAt=now}
  if(heardVoice&&now-lastVoiceAt>=1000){dictationStatus.textContent="Sprechpause erkannt – Aufnahme wird ausgewertet …";stopRecording("silence");return}
  if(!heardVoice&&now-recordingStartedAt>12000){stopRecording("no-speech");return}
  if(now-recordingStartedAt>25000){dictationStatus.textContent="Maximale Aufnahmedauer erreicht – Aufnahme wird ausgewertet …";stopRecording("limit");return}
