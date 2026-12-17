@@ -366,7 +366,7 @@ export default {
         return json({ detail: "Diese Anfrage wurde aus Sicherheitsgründen abgelehnt." }, 403);
       }
     }
-    if (url.pathname.startsWith("/api/auth/")) {
+    if (url.pathname.startsWith("/api/auth/") || url.pathname === "/api/memory") {
       try {
         if ((url.pathname === "/api/auth/login" || url.pathname === "/api/auth/register") && request.method === "POST") {
           const limited = await enforceRateLimit(request, env, "auth", 5, 15 * 60 * 1000);
