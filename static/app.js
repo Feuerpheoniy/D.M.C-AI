@@ -36,7 +36,7 @@ function scheduleAutoSend(){
   dictationHasText=false;
   if(text)sendMessage(text);
   autoSending=false;
- },1800);
+ },1000);
 }
 function startRecognition(){
  if(!SpeechRecognition||!isDictating)return;
@@ -65,7 +65,7 @@ function startRecognition(){
    if(isDictating){
     // Einige Browser beenden eine Erkennungssitzung automatisch. Solange
     // keine Sprechpause zum Absenden läuft, wird die Aufnahme neu gestartet.
-    if(!autoSendTimer&&!restartTimer)restartTimer=setTimeout(()=>{restartTimer=null;if(isDictating)startRecognition()},350);
+    if(!autoSendTimer&&!restartTimer)restartTimer=setTimeout(()=>{restartTimer=null;if(isDictating)startRecognition()},120);
    }else{showMicIdle()}
   };
   recognition.start();
