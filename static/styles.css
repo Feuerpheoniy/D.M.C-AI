@@ -209,3 +209,12 @@ body[data-theme="light"] .bubble a:hover{color:#0b438f}
 .source-details small{font-size:10px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 body[data-theme="light"] .source-item{background:#fff}
 body[data-theme="light"] .source-item:hover{background:#f2f2f2}
+
+/* Diktierfunktion */
+.send-controls{display:flex;align-items:center;gap:8px;flex-shrink:0}
+#dictate{width:34px;height:34px;border:1px solid #555;border-radius:50%;background:#3a3a3a;color:#eee;font-size:16px;display:grid;place-items:center}
+#dictate:hover{background:#484848}
+#dictate:disabled{opacity:.45;cursor:not-allowed}
+#dictate.recording{background:#633333;border-color:#a65a5a;color:#fff}
+body[data-theme="light"] #dictate{background:#eee;color:#222;border-color:#ccc}
+body[data-theme="light"] #dictate.recording{background:#f2dada;border-color:#c77;color:#721}
