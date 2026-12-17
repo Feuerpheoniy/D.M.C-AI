@@ -2,11 +2,23 @@ const SYSTEM_PROMPT = "Du bist D.M.C AI, ein hilfreicher, freundlicher und genau
 const MODEL = "@cf/zai-org/glm-4.7-flash";
 const SESSION_DAYS = 30;
 
+const SECURITY_HEADERS = {
+  "content-security-policy": "default-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self' blob:",
+  "referrer-policy": "strict-origin-when-cross-origin",
+  "x-content-type-options": "nosniff",
+  "x-frame-options": "DENY",
+  "permissions-policy": "camera=(), microphone=(), geolocation=()"
+};
+function withSecurityHeaders(response) {
+  const headers = new Headers(response.headers);
+  for (const [name, value] of Object.entries(SECURITY_HEADERS)) headers.set(name, value);
+  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+}
 function json(data, status = 200, headers = {}) {
-  return new Response(JSON.stringify(data), {
+  return withSecurityHeaders(new Response(JSON.stringify(data), {
     status,
     headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...headers },
-  });
+  }));
 }
 function bytesToBase64(bytes) {
   let binary = "";
@@ -487,6 +499,6 @@ export default {
       }
     }
     if (url.pathname.startsWith("/api/")) return json({ detail: "API-Endpunkt nicht gefunden." }, 404);
-    return env.ASSETS.fetch(request);
+    return withSecurityHeaders(await env.ASSETS.fetch(request));
   },
 };
