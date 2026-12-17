@@ -14,136 +14,77 @@ async function sendMessage(text){text=text.trim();if(!text||busy)return;if(!curr
 try{const stored=JSON.parse(localStorage.getItem(CHATS_KEY)||"null");if(Array.isArray(stored))chats=stored.filter(c=>c&&typeof c.id==="string"&&Array.isArray(c.messages));else{const old=JSON.parse(localStorage.getItem(KEY)||"[]");if(Array.isArray(old)&&old.length){chats=[{id:makeId(),title:(old.find(m=>m.role==="user")?.content||"Neuer Chat").replace(/\s+/g," ").slice(0,42),messages:old}];}}}catch{}
 if(!chats.length)chats=[{id:makeId(),title:"Neuer Chat",messages:[]}];activeChatId=chats[chats.length-1].id;
 form.addEventListener("submit",e=>{e.preventDefault();sendMessage(input.value)});input.addEventListener("input",()=>{input.style.height="auto";input.style.height=Math.min(input.scrollHeight,180)+"px"});
-/* Spracheingabe: robuste Audioaufnahme mit serverseitiger Whisper-Erkennung */
+/* Spracheingabe: Live-Diktat direkt im Eingabefeld, manuell start- und stoppbar */
 const dictateButton=document.getElementById("dictate"),dictationStatus=document.getElementById("dictationStatus");
 const micIcon='<svg class="mic-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"></rect><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.5M8.5 21.5h7"></path></svg>';
 const stopIcon='<svg class="mic-icon stop-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"></rect></svg>';
-let mediaRecorder=null,mediaStream=null,audioContext=null,analyser=null,audioChunks=[],isRecording=false,isTranscribing=false,silenceFrame=null,recordingStartedAt=0,lastVoiceAt=0,heardVoice=false;
+const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+let recognition=null,isRecording=false,dictationBase="",finalTranscript="";
 function showMicIdle(){
  dictateButton.classList.remove("recording");
  dictateButton.innerHTML=micIcon;
  dictateButton.setAttribute("aria-label","Diktieren");
  dictateButton.title="Diktieren starten";
 }
-function cleanupAudio(){
- if(silenceFrame!==null){cancelAnimationFrame(silenceFrame);silenceFrame=null}
- if(mediaStream){mediaStream.getTracks().forEach(track=>track.stop());mediaStream=null}
- if(audioContext){const ctx=audioContext;audioContext=null;analyser=null;ctx.close().catch(()=>{})}
+function updateDictationInput(interim=""){
+ input.value=dictationBase+finalTranscript+interim;
+ input.dispatchEvent(new Event("input",{bubbles:true}));
+ input.focus();
+ input.setSelectionRange(input.value.length,input.value.length);
 }
-function setMicReady(message){
- cleanupAudio();
- mediaRecorder=null;
+function stopLiveDictation(){
+ if(!isRecording)return;
  isRecording=false;
- isTranscribing=false;
+ try{recognition?.stop()}catch{}
  showMicIdle();
- dictateButton.disabled=false;
- if(message)dictationStatus.textContent=message;
+ dictationStatus.textContent=finalTranscript.trim()?"Diktat übernommen. Du kannst den Text jetzt bearbeiten und selbst senden.":"Aufnahme beendet.";
 }
-function stopRecording(reason="manual"){
- if(!isRecording||!mediaRecorder)return;
- isRecording=false;
- isTranscribing=true;
- dictateButton.disabled=true;
- if(silenceFrame!==null){cancelAnimationFrame(silenceFrame);silenceFrame=null}
- const recorder=mediaRecorder;
- recorder.addEventListener("stop",async()=>{
-  const type=recorder.mimeType||audioChunks[0]?.type||"audio/webm";
-  const blob=new Blob(audioChunks,{type});
-  cleanupAudio();
-  mediaRecorder=null;
-  if(reason==="no-speech"){setMicReady("Ich habe keine Sprache erkannt. Tippe auf das Mikrofon und versuche es erneut.");return}
-  if(blob.size<1200){setMicReady("Die Aufnahme war zu kurz. Bitte sprich etwas länger.");return}
-  await transcribeAudio(blob);
- },{once:true});
- try{recorder.stop()}
- catch(error){console.error("Recorder stop failed:",error);setMicReady("Die Aufnahme konnte nicht beendet werden. Bitte versuche es erneut.")}
-}
-function watchForSilence(){
- if(!isRecording||!analyser)return;
- const samples=new Uint8Array(analyser.fftSize);
- analyser.getByteTimeDomainData(samples);
- let sum=0;
- for(let i=0;i<samples.length;i++){const value=(samples[i]-128)/128;sum+=value*value}
- const rms=Math.sqrt(sum/samples.length),now=Date.now();
- if(rms>0.018){heardVoice=true;lastVoiceAt=now}
- if(heardVoice&&now-lastVoiceAt>=500){dictationStatus.textContent="Sprechpause erkannt – Aufnahme wird ausgewertet …";stopRecording("silence");return}
- if(!heardVoice&&now-recordingStartedAt>12000){stopRecording("no-speech");return}
- if(now-recordingStartedAt>25000){dictationStatus.textContent="Maximale Aufnahmedauer erreicht – Aufnahme wird ausgewertet …";stopRecording("limit");return}
- silenceFrame=requestAnimationFrame(watchForSilence);
-}
-async function transcribeAudio(blob){
- isTranscribing=true;
- dictateButton.disabled=true;
- dictationStatus.textContent="Sprache wird in Text umgewandelt …";
- try{
-  const buffer=await blob.arrayBuffer(),bytes=new Uint8Array(buffer);
-  let binary="";
-  for(let i=0;i<bytes.length;i+=32768)binary+=String.fromCharCode(...bytes.subarray(i,i+32768));
-  const audio=btoa(binary),contentType=(blob.type||"audio/webm").split(";")[0];
-  const response=await fetch("/api/transcribe",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({audio,contentType})});
-  const data=await response.json();
-  if(!response.ok)throw new Error(data.detail||"Die Spracherkennung ist fehlgeschlagen.");
-  const transcript=String(data.text||"").trim();
-  if(!transcript)throw new Error("Es wurde kein Text erkannt.");
-  const prefix=input.value.trim();
-  input.value=(prefix?prefix+" ":"")+transcript;
-  input.dispatchEvent(new Event("input",{bubbles:true}));
-  dictationStatus.textContent="Sprache erkannt – Nachricht wird gesendet …";
-  await sendMessage(input.value);
-  dictationStatus.textContent="Bereit für die nächste Spracheingabe.";
- }catch(error){
-  dictationStatus.textContent=error.message||"Die Spracherkennung ist fehlgeschlagen.";
- }finally{
-  isTranscribing=false;
-  dictateButton.disabled=false;
-  showMicIdle();
+function startLiveDictation(){
+ if(isRecording||busy)return;
+ if(!SpeechRecognition){
+  dictationStatus.textContent="Live-Spracherkennung wird von diesem Browser nicht unterstützt. Bitte verwende einen Browser mit Web-Speech-Unterstützung.";
+  return;
  }
-}
-async function startRecording(){
- if(isRecording||isTranscribing||busy)return;
- if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){dictationStatus.textContent="Dieser Browser unterstützt keine Audioaufnahme. Bitte aktualisiere den Browser.";return}
- const candidates=["audio/mp4;codecs=mp4a.40.2","audio/mp4","audio/webm;codecs=opus","audio/webm","audio/ogg;codecs=opus"];
- const mimeType=candidates.find(type=>MediaRecorder.isTypeSupported(type));
- try{
-  dictationStatus.textContent="Mikrofon wird gestartet …";
-  const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
-  mediaStream=stream;
-  audioChunks=[];
-  const recorder=new MediaRecorder(stream,mimeType?{mimeType}:undefined);
-  mediaRecorder=recorder;
-  recorder.addEventListener("dataavailable",event=>{if(event.data&&event.data.size)audioChunks.push(event.data)});
-  recorder.addEventListener("error",event=>{
-   console.error("MediaRecorder error:",event.error||event);
-   setMicReady("Bei der Audioaufnahme ist ein Fehler aufgetreten. Bitte versuche es erneut.");
-  },{once:true});
-  const AudioContextClass=window.AudioContext||window.webkitAudioContext;
-  if(AudioContextClass){
-   audioContext=new AudioContextClass();
-   await audioContext.resume();
-   analyser=audioContext.createAnalyser();
-   analyser.fftSize=2048;
-   audioContext.createMediaStreamSource(stream).connect(analyser);
-  }
-  recorder.start(250);
+ dictationBase=input.value.trim();
+ if(dictationBase)dictationBase+=" ";
+ finalTranscript="";
+ recognition=new SpeechRecognition();
+ recognition.continuous=true;
+ recognition.interimResults=true;
+ recognition.lang=(typeof languageChoice!=="undefined"&&languageChoice.value!=="auto")?languageChoice.value:navigator.language;
+ recognition.onstart=()=>{
   isRecording=true;
-  recordingStartedAt=Date.now();
-  lastVoiceAt=recordingStartedAt;
-  heardVoice=false;
   dictateButton.classList.add("recording");
   dictateButton.innerHTML=stopIcon;
-  dictateButton.setAttribute("aria-label","Aufnahme beenden");
-  dictateButton.title="Aufnahme beenden";
-  dictationStatus.textContent="Ich höre zu … Sprich jetzt. Nach einer halben Sekunde Sprechpause wird automatisch gesendet.";
-  if(analyser)watchForSilence();
- }catch(error){
-  console.error("Audio start failed:",error);
-  setMicReady(error.name==="NotAllowedError"?"Mikrofonzugriff wurde verweigert. Bitte erlaube ihn in den Browser-Einstellungen.":error.name==="NotFoundError"?"Es wurde kein Mikrofon gefunden.":"Die Aufnahme konnte nicht gestartet werden: "+(error.message||"Bitte erneut versuchen."));
- }
+  dictateButton.setAttribute("aria-label","Diktat beenden");
+  dictateButton.title="Diktat beenden";
+  dictationStatus.textContent="Ich höre zu … Dein erkannter Text erscheint direkt im Eingabefeld.";
+ };
+ recognition.onresult=event=>{
+  let interim="";
+  for(let n=event.resultIndex;n<event.results.length;n++){
+   const phrase=event.results[n][0].transcript;
+   if(event.results[n].isFinal)finalTranscript+=phrase;
+   else interim+=phrase;
+  }
+  updateDictationInput(interim);
+ };
+ recognition.onerror=event=>{
+  const messages={ "not-allowed":"Mikrofonzugriff wurde verweigert. Bitte erlaube ihn in den Browser-Einstellungen.","no-speech":"Es wurde keine Sprache erkannt.","network":"Die Live-Spracherkennung hat ein Netzwerkproblem." };
+  dictationStatus.textContent=messages[event.error]||("Spracherkennung: "+event.error);
+ };
+ recognition.onend=()=>{
+  const wasRecording=isRecording;
+  isRecording=false;
+  showMicIdle();
+  if(wasRecording)dictationStatus.textContent=finalTranscript.trim()?"Diktat pausiert. Du kannst den Text bearbeiten und selbst senden.":"Diktat beendet.";
+ };
+ try{recognition.start()}
+ catch(error){isRecording=false;showMicIdle();dictationStatus.textContent="Die Spracherkennung konnte nicht gestartet werden. Bitte erneut versuchen."}
 }
 dictateButton.addEventListener("click",()=>{
- if(isTranscribing||busy)return;
- if(isRecording){dictationStatus.textContent="Aufnahme wird ausgewertet …";stopRecording("manual");return}
- startRecording();
+ if(isRecording)stopLiveDictation();
+ else startLiveDictation();
 });
 document.getElementById("newChat").onclick=newChat;document.getElementById("menu").onclick=()=>document.getElementById("sidebar").classList.toggle("open");document.querySelectorAll("[data-prompt]").forEach(b=>b.onclick=()=>sendMessage(b.dataset.prompt));render();
 const settingsBackdrop=document.getElementById("settingsBackdrop"),themeChoice=document.getElementById("themeChoice"),languageChoice=document.getElementById("languageChoice"),enterToSend=document.getElementById("enterToSend"),saveHistory=document.getElementById("saveHistory"),settingTitle=document.getElementById("settingsTitle"),tabNames={general:"Allgemein",data:"Datenkontrolle",about:"Über D.M.C AI"};
