@@ -409,6 +409,10 @@ export default {
           const limited = await enforceRateLimit(request, env, "auth", 5, 15 * 60 * 1000);
           if (limited) return limited;
         }
+        if ((url.pathname === "/api/auth/google" || url.pathname === "/api/auth/google/callback") && request.method === "GET") {
+          const googleResponse = await googleAuth(request, env, url);
+          if (googleResponse) return googleResponse;
+        }
         const response = await authRoutes(request, env, url);
         if (response) return response;
       } catch (error) {
