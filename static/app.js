@@ -13,7 +13,34 @@ function newChat(){if(busy)return;const chat={id:makeId(),title:"Neuer Chat",mes
 async function sendMessage(text){text=text.trim();if(!text||busy)return;if(!currentChat())newChat();const chat=currentChat();chat.messages.push({role:"user",content:text});if(chat.title==="Neuer Chat")chat.title=text.replace(/\s+/g," ").slice(0,42)+(text.length>42?"…":"");save();render();input.value="";input.style.height="auto";const pending=add("assistant","D.M.C AI denkt nach …","typing");busy=true;send.disabled=true;try{const res=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:chat.messages.slice(-20)})});const data=await res.json();if(!res.ok)throw Error(data.detail||"Unbekannter Fehler");pending.remove();chat.messages.push({role:"assistant",content:data.answer,sources:Array.isArray(data.sources)?data.sources:[]});save();render()}catch(e){pending.remove();const err=document.createElement("div");err.className="error";err.textContent="Fehler: "+e.message;messages.append(err)}finally{busy=false;send.disabled=false;input.focus()}}
 try{const stored=JSON.parse(localStorage.getItem(CHATS_KEY)||"null");if(Array.isArray(stored))chats=stored.filter(c=>c&&typeof c.id==="string"&&Array.isArray(c.messages));else{const old=JSON.parse(localStorage.getItem(KEY)||"[]");if(Array.isArray(old)&&old.length){chats=[{id:makeId(),title:(old.find(m=>m.role==="user")?.content||"Neuer Chat").replace(/\s+/g," ").slice(0,42),messages:old}];}}}catch{}
 if(!chats.length)chats=[{id:makeId(),title:"Neuer Chat",messages:[]}];activeChatId=chats[chats.length-1].id;
-form.addEventListener("submit",e=>{e.preventDefault();sendMessage(input.value)});input.addEventListener("input",()=>{input.style.height="auto";input.style.height=Math.min(input.scrollHeight,180)+"px"});document.getElementById("newChat").onclick=newChat;document.getElementById("menu").onclick=()=>document.getElementById("sidebar").classList.toggle("open");document.querySelectorAll("[data-prompt]").forEach(b=>b.onclick=()=>sendMessage(b.dataset.prompt));render();
+form.addEventListener("submit",e=>{e.preventDefault();sendMessage(input.value)});input.addEventListener("input",()=>{input.style.height="auto";input.style.height=Math.min(input.scrollHeight,180)+"px"});
+/* Spracheingabe: nutzt die Spracherkennung des Browsers */
+const dictateButton=document.getElementById("dictate"),dictationStatus=document.getElementById("dictationStatus");
+const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+let speechRecognition=null,isDictating=false;
+if(!SpeechRecognition){dictateButton.disabled=true;dictateButton.title="Diktieren wird von diesem Browser nicht unterstützt";dictationStatus.textContent="Diktieren wird von diesem Browser nicht unterstützt."}
+dictateButton.addEventListener("click",()=>{
+ if(!SpeechRecognition)return;
+ if(isDictating){speechRecognition?.stop();return}
+ try{
+  speechRecognition=new SpeechRecognition();
+  speechRecognition.lang="de-DE";
+  speechRecognition.continuous=true;
+  speechRecognition.interimResults=true;
+  speechRecognition.onstart=()=>{isDictating=true;dictateButton.classList.add("recording");dictateButton.textContent="■";dictateButton.setAttribute("aria-label","Diktieren beenden");dictationStatus.textContent="Ich höre zu … Tippe erneut zum Beenden."};
+  speechRecognition.onresult=event=>{
+   let finalText="";
+   for(let i=event.resultIndex;i<event.results.length;i++){if(event.results[i].isFinal)finalText+=event.results[i][0].transcript}
+   if(finalText.trim()){const prefix=input.value.trim();input.value=(prefix?prefix+" ":"")+finalText.trim()+" ";input.dispatchEvent(new Event("input",{bubbles:true}))}
+  };
+  speechRecognition.onerror=event=>{
+   const messages={ "not-allowed":"Mikrofonzugriff wurde verweigert. Erlaube dem Browser den Mikrofonzugriff.","no-speech":"Keine Sprache erkannt. Versuche es erneut.","audio-capture":"Kein Mikrofon gefunden.","network":"Die Spracherkennung benötigt eine Internetverbindung."};
+   dictationStatus.textContent=messages[event.error]||"Diktieren gerade nicht möglich. Bitte erneut versuchen.";
+  };
+  speechRecognition.onend=()=>{isDictating=false;dictateButton.classList.remove("recording");dictateButton.textContent="🎙️";dictateButton.setAttribute("aria-label","Diktieren");if(dictationStatus.textContent==="Ich höre zu … Tippe erneut zum Beenden.")dictationStatus.textContent="Diktat eingefügt. Du kannst den Text jetzt bearbeiten."};
+  speechRecognition.start();
+ }catch{isDictating=false;dictationStatus.textContent="Diktieren konnte nicht gestartet werden. Bitte erneut versuchen."}
+});document.getElementById("newChat").onclick=newChat;document.getElementById("menu").onclick=()=>document.getElementById("sidebar").classList.toggle("open");document.querySelectorAll("[data-prompt]").forEach(b=>b.onclick=()=>sendMessage(b.dataset.prompt));render();
 const settingsBackdrop=document.getElementById("settingsBackdrop"),themeChoice=document.getElementById("themeChoice"),enterToSend=document.getElementById("enterToSend"),saveHistory=document.getElementById("saveHistory"),settingTitle=document.getElementById("settingsTitle"),tabNames={general:"Allgemein",data:"Datenkontrolle",about:"Über D.M.C AI"};
 function applyTheme(value){const theme=value==="system"?(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark"):value;document.body.dataset.theme=theme;try{localStorage.setItem("dmc-ai-theme",value)}catch{}}
 try{themeChoice.value=localStorage.getItem("dmc-ai-theme")||"dark";enterToSend.checked=localStorage.getItem("dmc-ai-enter-send")==="true";saveHistory.checked=localStorage.getItem("dmc-ai-save-history")!=="false";}catch{}
