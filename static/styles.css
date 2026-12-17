@@ -212,7 +212,7 @@ body[data-theme="light"] .source-item:hover{background:#f2f2f2}
 
 /* Diktierfunktion */
 .send-controls{display:flex;align-items:center;gap:8px;flex-shrink:0}
-#dictate{width:34px;height:34px;border:1px solid #555;border-radius:50%;background:#3a3a3a;color:#eee;font-size:16px;display:grid;place-items:center}
+#dictate{width:34px;height:34px;border:1px solid #555;border-radius:50%;background:#3a3a3a;color:#eee;display:grid;place-items:center;padding:0}#dictate .mic-icon{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}#dictate .stop-icon{width:17px;height:17px}
 #dictate:hover{background:#484848}
 #dictate:disabled{opacity:.45;cursor:not-allowed}
 #dictate.recording{background:#633333;border-color:#a65a5a;color:#fff}
