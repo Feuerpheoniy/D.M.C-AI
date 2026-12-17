@@ -218,3 +218,21 @@ body[data-theme="light"] .source-item:hover{background:#f2f2f2}
 #dictate.recording{background:#633333;border-color:#a65a5a;color:#fff}
 body[data-theme="light"] #dictate{background:#eee;color:#222;border-color:#ccc}
 body[data-theme="light"] #dictate.recording{background:#f2dada;border-color:#c77;color:#721}
+
+
+/* Dezente, einheitliche Animationen */
+@keyframes dmc-message-in{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
+@keyframes dmc-welcome-in{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+@keyframes dmc-thinking{0%,60%,100%{opacity:.35}30%{opacity:1}}
+@keyframes dmc-soft-pulse{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+.message{animation:dmc-message-in .28s ease-out both}
+.welcome{animation:dmc-welcome-in .45s ease-out both}
+.hero{animation:dmc-soft-pulse 4s ease-in-out infinite}
+.typing{animation:dmc-thinking 1.4s ease-in-out infinite}
+.suggestions button,.new,.settings-link,.settings-tab,.account-button,#send,#dictate,.chat-list-item,.chat-delete,.settings-top button,.auth-close,.google-auth-button{transition:background-color .18s ease,border-color .18s ease,color .18s ease,transform .18s ease,opacity .18s ease}
+.suggestions button:hover,.google-auth-button:hover{transform:translateY(-2px)}
+#send:hover,#dictate:hover{transform:scale(1.05)}
+.settings-backdrop,.auth-backdrop{animation:dmc-welcome-in .18s ease-out both}
+.settings-window,.auth-window{animation:dmc-welcome-in .22s ease-out both}
+body.animations-off *,body.animations-off *::before,body.animations-off *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
