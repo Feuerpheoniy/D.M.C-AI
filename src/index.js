@@ -489,6 +489,7 @@ export default {
       const body = parsedBody.value;
       if (!Array.isArray(body.messages) || body.messages.length === 0 || body.messages.length > 20) return json({ detail: "Die Anfrage muss 1 bis 20 Chat-Nachrichten enthalten." }, 400);
       const languageNames = { auto: "automatisch anhand der Sprache der letzten Nutzernachricht", de: "Deutsch", en: "Englisch", "en-US": "Englisch (USA)", fr: "Französisch", es: "Spanisch", it: "Italienisch", pt: "Portugiesisch", "pt-BR": "Portugiesisch (Brasilien)", nl: "Niederländisch", pl: "Polnisch", ru: "Russisch", tr: "Türkisch", ja: "Japanisch", "zh-CN": "vereinfachtes Chinesisch", ar: "Arabisch" };
+      const responseLanguage = typeof body.language === "string" && Object.prototype.hasOwnProperty.call(languageNames, body.language) ? body.language : "auto";
       const messages = [];
       for (const message of body.messages) {
         if (!message || typeof message !== "object" || Array.isArray(message) ||
