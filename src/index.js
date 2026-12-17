@@ -275,6 +275,12 @@ async function authRoutes(request, env, url) {
     }
     return json({ ok: true, user: { email: user.email, username, hasCustomUsername: true } });
   }
+  if (url.pathname === "/api/auth/logout-all" && request.method === "POST") {
+    const user = await currentUser(request, env);
+    if (!user) return json({ detail: "Bitte melde dich zuerst an." }, 401);
+    await env.DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(user.id).run();
+    return json({ ok: true }, 200, { "set-cookie": sessionCookie("", 0) });
+  }
   if (url.pathname === "/api/auth/logout" && request.method === "POST") {
     const token = cookieValue(request, "dmc_session");
     if (token) await env.DB.prepare("DELETE FROM sessions WHERE token_hash = ?").bind(await sha256(token)).run();
