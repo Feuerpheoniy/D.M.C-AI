@@ -27,20 +27,24 @@ es:["＋ Nuevo chat","TU ESPACIO","Chat","⚙　Ajustes","TUS CHATS","Iniciar se
 it:["＋ Nuova chat","IL TU SPAZIO","Chat","⚙　Impostazioni","LE TUE CHAT","Accedi","· IA online","IL TUO ASSISTENTE IA PERSONALE","Cosa posso","fare per te?","Fai una domanda, sviluppa un’idea o avvia un nuovo progetto.","Capire l’IA","Spiegami l’intelligenza artificiale","Programmazione","Pianifica un progetto","Crea","Scopri nuove idee","Imparare","Comprendere meglio un argomento","Messaggio a D.M.C AI...","Il tuo messaggio","Detta","Invia","D.M.C AI può commettere errori. Verifica le informazioni importanti.","Le chat sono salvate su questo dispositivo.","Impostazioni","Generale","Controllo dei dati","Informazioni su D.M.C AI","Chiudi","Account","Non hai effettuato l’accesso","Accedi per gestire il tuo nome utente.","Nome utente","3–20 caratteri: lettere, numeri e trattini bassi.","Salva nome utente","Esci da questo dispositivo","Termina l’accesso solo in questo browser su questo dispositivo.","Esci","Esci da tutti i dispositivi","Termina tutte le sessioni attive di questo account.","Lingua","Lingua del sito e dell’IA","Scegli la lingua dell’intero sito e delle risposte dell’IA. «Automatico» usa la lingua del browser.","Rileva automaticamente","Aspetto","Schema colori","Scegli l’aspetto di D.M.C AI.","Scuro","Chiaro","Come il dispositivo","Invia con Invio","Invio invia il messaggio; Maiusc + Invio crea una nuova riga.","Memorie IA","Imparare automaticamente dalle chat","Elimina memorie","Cronologia chat","Salva la cronologia su questo dispositivo","Le conversazioni restano salvate localmente in questo browser.","Elimina tutte le chat","Elimina la cronologia salvata su questo dispositivo.","Il tuo assistente IA personale.","Gratis per tutti","Privacy","Accedi a D.M.C AI","Accedi con il tuo account.","Indirizzo e-mail","Password","Non hai ancora un account?","Crea account","Hai già un account?","Accedi con Google","La password è archiviata in modo sicuro. Non riutilizzare password.","Fonti","D.M.C AI sta pensando…","Nuova chat","Elimina chat"],
 pt:null,"pt-BR":null,nl:null,pl:null,ru:null,tr:null,ja:null,"zh-CN":null,ar:null
 };
-rows["en-US"]=rows.en; rows.pt=rows.es; rows["pt-BR"]=rows.es; rows.nl=rows.en; rows.pl=rows.en; rows.ru=rows.en; rows.tr=rows.en; rows.ja=rows.en; rows["zh-CN"]=rows.en; rows.ar=rows.en;
+rows["en-US"]=rows.en;
+rows.pt=rows.es; rows["pt-BR"]=rows.es;
+rows.nl=rows.en; rows.pl=rows.en; rows.ru=rows.en; rows.tr=rows.en; rows.ja=rows.en; rows["zh-CN"]=rows.en; rows.ar=rows.en;
 const supported=["de","en","en-US","fr","es","it","pt","pt-BR","nl","pl","ru","tr","ja","zh-CN","ar"];
 const select=document.getElementById("languageChoice");
 function chosen(){let v=select?.value||"auto";if(v==="auto"){const n=navigator.language||"de";return supported.includes(n)?n:(supported.includes(n.split("-")[0])?n.split("-")[0]:"de")}return v}
+const originalText=new WeakMap(),originalAttrs=new WeakMap();let applying=false;
 function apply(){
  const lang=chosen(),values=rows[lang]||rows.en,map=new Map(keys.map((k,i)=>[k,values[i]||rows.en[i]||k]));
- document.documentElement.lang=lang==="zh-CN"?"zh-CN":lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr";
- const walk=node=>{if(node.nodeType===Node.TEXT_NODE){const raw=node.nodeValue.trim();if(map.has(raw)&&map.get(raw)!==raw)node.nodeValue=node.nodeValue.replace(raw,map.get(raw));}else if(node.nodeType===Node.ELEMENT_NODE){if(node.matches("script,style,textarea"))return;for(const attr of ["placeholder","aria-label","title"]){const v=node.getAttribute(attr);if(v&&map.has(v)&&map.get(v)!==v)node.setAttribute(attr,map.get(v))}node.childNodes.forEach(walk)}};
+ document.documentElement.lang=lang;document.documentElement.dir=lang==="ar"?"rtl":"ltr";
+ applying=true;
+ const walk=node=>{if(node.nodeType===Node.TEXT_NODE){if(!originalText.has(node))originalText.set(node,node.nodeValue);const original=originalText.get(node),raw=original.trim();if(map.has(raw))node.nodeValue=original.replace(raw,map.get(raw));}else if(node.nodeType===Node.ELEMENT_NODE){if(node.matches("script,style,textarea"))return;let saved=originalAttrs.get(node);if(!saved){saved={};for(const attr of ["placeholder","aria-label","title"])saved[attr]=node.getAttribute(attr);originalAttrs.set(node,saved)}for(const attr of ["placeholder","aria-label","title"]){const v=saved[attr];if(v&&map.has(v))node.setAttribute(attr,map.get(v))}node.childNodes.forEach(walk)}};
  walk(document.body);
- document.querySelectorAll("#languageChoice option").forEach(o=>{if(o.value==="auto"){const label=map.get("Automatisch erkennen")||"Detect automatically";if(o.textContent!==label)o.textContent=label}});
-
+ document.querySelectorAll("#languageChoice option").forEach(o=>{if(o.value==="auto")o.textContent=values[keys.indexOf("Automatisch erkennen")]||"Detect automatically"});
+ applying=false;
 }
-let pending=false;const observer=new MutationObserver(()=>{if(pending)return;pending=true;queueMicrotask(()=>{pending=false;apply()})});
-observer.observe(document.body,{subtree:true,childList:true,characterData:true});
+let pending=false;const observer=new MutationObserver(()=>{if(applying||pending)return;pending=true;queueMicrotask(()=>{pending=false;apply()})});
+observer.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["placeholder","aria-label","title"]});
 if(select)select.addEventListener("change",()=>{try{localStorage.setItem("dmc-ai-language",select.value)}catch{}apply()});
 apply();
 })();
