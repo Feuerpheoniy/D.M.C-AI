@@ -435,6 +435,38 @@ export default {
         return json({ status: "unavailable", message: "Die Linkprüfung ist momentan nicht verfügbar." }, 503);
       }
     }
+    if (url.pathname === "/api/transcribe" && request.method === "POST") {
+      try {
+        const limited = await enforceRateLimit(request, env, "transcribe", 12, 60 * 1000);
+        if (limited) return limited;
+        if (!env.AI) return json({ detail: "Die Spracherkennung ist momentan nicht verfügbar." }, 503);
+        const parsedBody = await readBody(request, 5 * 1024 * 1024);
+        if (!parsedBody.ok) return json({ detail: parsedBody.error === "too_large" ? "Die Audioaufnahme ist zu groß." : "Ungültige Audioanfrage." }, parsedBody.error === "too_large" ? 413 : 400);
+        const body = parsedBody.value;
+        const audioType = typeof body.contentType === "string" ? body.contentType.split(";")[0].trim().toLowerCase() : "";
+        const allowedAudioTypes = ["audio/webm", "audio/mp4", "audio/ogg", "audio/wav", "audio/mpeg", "audio/x-m4a", "audio/aac"];
+        if (!allowedAudioTypes.includes(audioType) || typeof body.audio !== "string" || body.audio.length < 100 || body.audio.length > 4500000 || !/^[A-Za-z0-9+/]+={0,2}$/.test(body.audio)) {
+          return json({ detail: "Das Audioformat ist ungültig oder die Aufnahme ist zu groß." }, 400);
+        }
+        try {
+          const result = await env.AI.run("@cf/openai/whisper-large-v3-turbo", {
+            audio: body.audio,
+            task: "transcribe",
+            language: "de",
+            vad_filter: true
+          });
+          const transcript = typeof result?.text === "string" ? result.text.trim() : "";
+          if (!transcript) return json({ detail: "Es wurde keine Sprache erkannt. Bitte sprich etwas deutlicher und versuche es erneut." }, 422);
+          return json({ text: transcript });
+        } catch (error) {
+          console.error("Audio transcription failed:", error);
+          return json({ detail: "Die Spracherkennung ist gerade nicht erreichbar. Bitte versuche es erneut." }, 502);
+        }
+      } catch (error) {
+        console.error("Transcription endpoint failed:", error);
+        return json({ detail: "Die Spracherkennung ist gerade nicht verfügbar." }, 503);
+      }
+    }
     if (url.pathname === "/api/health" && request.method === "GET") {
       return json({ ok: true, app: "D.M.C AI", backend: "Cloudflare Workers AI" });
     }
