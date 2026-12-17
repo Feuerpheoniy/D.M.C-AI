@@ -66,7 +66,7 @@ function watchForSilence(){
  for(let i=0;i<samples.length;i++){const value=(samples[i]-128)/128;sum+=value*value}
  const rms=Math.sqrt(sum/samples.length),now=Date.now();
  if(rms>0.018){heardVoice=true;lastVoiceAt=now}
- if(heardVoice&&now-lastVoiceAt>=1000){dictationStatus.textContent="Sprechpause erkannt – Aufnahme wird ausgewertet …";stopRecording("silence");return}
+ if(heardVoice&&now-lastVoiceAt>=500){dictationStatus.textContent="Sprechpause erkannt – Aufnahme wird ausgewertet …";stopRecording("silence");return}
  if(!heardVoice&&now-recordingStartedAt>12000){stopRecording("no-speech");return}
  if(now-recordingStartedAt>25000){dictationStatus.textContent="Maximale Aufnahmedauer erreicht – Aufnahme wird ausgewertet …";stopRecording("limit");return}
  silenceFrame=requestAnimationFrame(watchForSilence);
@@ -133,7 +133,7 @@ async function startRecording(){
   dictateButton.innerHTML=stopIcon;
   dictateButton.setAttribute("aria-label","Aufnahme beenden");
   dictateButton.title="Aufnahme beenden";
-  dictationStatus.textContent="Ich höre zu … Sprich jetzt. Nach einer Sekunde Sprechpause wird automatisch gesendet.";
+  dictationStatus.textContent="Ich höre zu … Sprich jetzt. Nach einer halben Sekunde Sprechpause wird automatisch gesendet.";
   if(analyser)watchForSilence();
  }catch(error){
   console.error("Audio start failed:",error);
