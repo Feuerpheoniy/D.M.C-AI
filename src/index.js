@@ -482,8 +482,8 @@ export default {
         }
         return json({ answer: answer.trim(), sources: webSearch.sources, searchStatus: webSearch.status, memoryEnabled: !!signedInUser });
       } catch (error) {
-        console.error("Workers AI error:", error);
-        return json({ detail: "Workers AI Fehler: " + (error?.message || String(error)) }, 502);
+        console.error("Workers AI request failed:", error);
+        return json({ detail: "Die KI kann gerade nicht antworten. Bitte versuche es später erneut." }, 502);
       }
     }
     if (url.pathname.startsWith("/api/")) return json({ detail: "API-Endpunkt nicht gefunden." }, 404);
