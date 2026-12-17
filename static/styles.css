@@ -234,5 +234,4 @@ body[data-theme="light"] #dictate.recording{background:#f2dada;border-color:#c77
 #send:hover,#dictate:hover{transform:scale(1.05)}
 .settings-backdrop,.auth-backdrop{animation:dmc-welcome-in .18s ease-out both}
 .settings-window,.auth-window{animation:dmc-welcome-in .22s ease-out both}
-body.animations-off *,body.animations-off *::before,body.animations-off *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
