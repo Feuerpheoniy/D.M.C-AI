@@ -247,3 +247,17 @@ body[data-theme="light"] #dictate.recording{background:#f2dada;border-color:#c77
 .seo-info ul{padding-left:21px;margin:8px 0 16px}
 .seo-info li{padding:2px 0}
 @media(max-width:720px){.seo-info{margin-top:38px;padding-top:20px}.seo-info h2{font-size:16px}}
+
+
+/* Feedback in den Datenschutzeinstellungen */
+.feedback-intro{font-size:12px;color:var(--muted);line-height:1.55;margin:0 0 12px}
+.feedback-form{display:flex;flex-direction:column;gap:9px;max-width:540px;padding:14px 0 8px;background:transparent;border:0;box-shadow:none}
+.feedback-form label{font-size:12px;color:var(--muted)}
+.feedback-form select,.feedback-form textarea{width:100%;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--text);padding:10px 12px;font:inherit}
+.feedback-form textarea{resize:vertical;min-height:100px;max-height:240px}
+.feedback-privacy,.feedback-status{font-size:11px;color:var(--muted);line-height:1.5;margin:0}
+.feedback-form>button{align-self:flex-start;border:0;border-radius:8px;background:#eee;color:#222;padding:10px 15px;font-weight:650}
+.feedback-form>button:disabled{opacity:.55;cursor:wait}
+.feedback-status.success{color:#65c18c}
+.feedback-status.failure{color:#e58b83}
+body[data-theme="light"] .feedback-form>button{background:#222;color:#fff}
