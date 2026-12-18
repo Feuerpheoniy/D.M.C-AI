@@ -52,7 +52,7 @@ async function transcribeRecording(blob){
   if(!response.ok)throw new Error(data.detail||"Die Aufnahme konnte nicht erkannt werden.");
   const transcript=String(data.text||"").trim();
   if(!transcript)throw new Error("Es wurde kein verständlicher Text erkannt.");
-  updateDictationInput((dictationBase?input.value.slice(dictationBase.length).trim():"")+(dictationBase&&input.value.length>dictationBase.length?" ":"")+transcript);
+  updateDictationInput(transcript);
   dictationStatus.textContent="Sprache erkannt. Du kannst den Text jetzt bearbeiten und selbst senden.";
  }catch(error){
   dictationStatus.textContent="Fehler: "+(error.message||"Die Spracherkennung ist fehlgeschlagen.");
