@@ -421,6 +421,26 @@ export default {
         return json({ detail: "Bei der Kontoanmeldung ist ein Serverfehler aufgetreten." }, 500);
       }
     }
+    if (url.pathname === "/api/feedback" && request.method === "POST") {
+      try {
+        const limited = await enforceRateLimit(request, env, "feedback", 3, 10 * 60 * 1000);
+        if (limited) return limited;
+        if (!env.DB) return json({ detail: "Der Feedback-Dienst ist momentan nicht verfügbar." }, 503);
+        const parsedBody = await readBody(request, 8 * 1024);
+        if (!parsedBody.ok) return json({ detail: parsedBody.error === "too_large" ? "Das Feedback ist zu lang." : "Ungültige Anfrage." }, parsedBody.error === "too_large" ? 413 : 400);
+        const body = parsedBody.value;
+        const category = ["suggestion", "bug", "other"].includes(body.category) ? body.category : "";
+        const message = typeof body.message === "string" ? body.message.trim() : "";
+        if (!category) return json({ detail: "Bitte wähle eine Feedback-Art aus." }, 400);
+        if (message.length < 10 || message.length > 2000) return json({ detail: "Das Feedback muss zwischen 10 und 2000 Zeichen lang sein." }, 400);
+        await env.DB.prepare("CREATE TABLE IF NOT EXISTS feedback_submissions (id TEXT PRIMARY KEY, category TEXT NOT NULL, message TEXT NOT NULL, created_at INTEGER NOT NULL)").run();
+        await env.DB.prepare("INSERT INTO feedback_submissions (id, category, message, created_at) VALUES (?, ?, ?, ?)").bind(crypto.randomUUID(), category, message, Date.now()).run();
+        return json({ ok: true });
+      } catch (error) {
+        console.error("Feedback submission failed:", error);
+        return json({ detail: "Das Feedback konnte gerade nicht gespeichert werden. Bitte versuche es später erneut." }, 503);
+      }
+    }
     if (url.pathname === "/api/check-link" && request.method === "POST") {
       try {
         const limited = await enforceRateLimit(request, env, "link-check", 20, 60 * 1000);
