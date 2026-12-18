@@ -27,7 +27,7 @@ function showMicIdle(){
  dictateButton.title="Mehrsprachiges Diktat starten";
 }
 function updateDictationInput(text){
- input.value=dictationBase+(dictationBase&&text?" ":"")+text;
+ input.value=dictationBase+text;
  input.dispatchEvent(new Event("input",{bubbles:true}));
  input.focus();
  input.setSelectionRange(input.value.length,input.value.length);
