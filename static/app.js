@@ -120,6 +120,19 @@ saveHistory.addEventListener("change",()=>{try{localStorage.setItem("dmc-ai-save
 input.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&enterToSend.checked){e.preventDefault();form.requestSubmit()}});
 document.querySelectorAll(".settings-tab").forEach(tab=>tab.addEventListener("click",()=>{document.querySelectorAll(".settings-tab").forEach(t=>t.classList.toggle("active",t===tab));document.querySelectorAll(".settings-page").forEach(p=>p.classList.toggle("hidden",p.dataset.page!==tab.dataset.tab));settingTitle.textContent=tabNames[tab.dataset.tab]}));
 document.getElementById("openSettings").addEventListener("click",()=>{settingsBackdrop.classList.remove("hidden");document.getElementById("sidebar").classList.remove("open")});document.getElementById("closeSettings").addEventListener("click",()=>settingsBackdrop.classList.add("hidden"));settingsBackdrop.addEventListener("click",e=>{if(e.target===settingsBackdrop)settingsBackdrop.classList.add("hidden")});document.addEventListener("keydown",e=>{if(e.key==="Escape")settingsBackdrop.classList.add("hidden")});
+const feedbackForm=document.getElementById("feedbackForm");
+feedbackForm.addEventListener("submit",async e=>{
+ e.preventDefault();
+ const button=document.getElementById("feedbackSubmit"),status=document.getElementById("feedbackStatus"),message=document.getElementById("feedbackMessage");
+ button.disabled=true;status.textContent="Feedback wird gesendet …";status.className="feedback-status";
+ try{
+  const response=await fetch("/api/feedback",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({category:document.getElementById("feedbackCategory").value,message:message.value.trim()})});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw Error(data.detail||"Feedback konnte nicht gesendet werden.");
+  feedbackForm.reset();status.textContent="Vielen Dank! Dein Feedback wurde gesendet.";status.classList.add("success");
+ }catch(error){status.textContent=error.message||"Feedback konnte nicht gesendet werden. Bitte versuche es erneut.";status.classList.add("failure")}
+ finally{button.disabled=false}
+});
 document.getElementById("deleteMemory").addEventListener("click",async()=>{if(!authUser||!confirm("Möchtest du alle automatischen Erinnerungen für dein Konto löschen?"))return;const button=document.getElementById("deleteMemory");button.disabled=true;try{const r=await fetch("/api/memory",{method:"DELETE",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:"{}"});if(!r.ok)throw Error("Löschen fehlgeschlagen.");await refreshMemoryStatus()}catch{document.getElementById("memoryStatus").textContent="Die Erinnerungen konnten nicht gelöscht werden. Bitte erneut versuchen."}finally{button.disabled=false}});
 document.getElementById("deleteHistory").addEventListener("click",()=>{if(confirm("Möchtest du wirklich alle gespeicherten Chats auf diesem Gerät löschen?")){chats=[];newChat();settingsBackdrop.classList.add("hidden")}});
 saveChats();
