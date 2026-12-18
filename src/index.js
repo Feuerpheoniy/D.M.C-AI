@@ -457,7 +457,6 @@ export default {
           const result = await env.AI.run("@cf/openai/whisper-large-v3-turbo", {
             audio: body.audio,
             task: "transcribe",
-            language: "de",
             vad_filter: true
           });
           const transcript = typeof result?.text === "string" ? result.text.trim() : "";
