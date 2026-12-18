@@ -235,3 +235,15 @@ body[data-theme="light"] #dictate.recording{background:#f2dada;border-color:#c77
 .settings-backdrop,.auth-backdrop{animation:dmc-welcome-in .18s ease-out both}
 .settings-window,.auth-window{animation:dmc-welcome-in .22s ease-out both}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+
+/* Oeffentlicher Infobereich fuer Besucher und Suchmaschinen */
+.seo-info{max-width:660px;margin:48px auto 28px;padding:24px 0 8px;border-top:1px solid var(--line);text-align:left;color:var(--muted)}
+.seo-info h2{margin:24px 0 8px;color:var(--text);font-size:17px;line-height:1.35;letter-spacing:-.2px}
+.seo-info h2:first-child{margin-top:0}
+.seo-info h3{margin:16px 0 5px;color:var(--text);font-size:14px}
+.seo-info p,.seo-info li{font-size:13px;line-height:1.7}
+.seo-info p{margin:0 0 10px}
+.seo-info ul{padding-left:21px;margin:8px 0 16px}
+.seo-info li{padding:2px 0}
+@media(max-width:720px){.seo-info{margin-top:38px;padding-top:20px}.seo-info h2{font-size:16px}}
