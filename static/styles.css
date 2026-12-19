@@ -165,7 +165,7 @@ body[data-theme="light"] .google-auth-button{background:#fff;color:#222}
 .chat-menu-button{width:30px;height:30px;border:0;border-radius:7px;background:transparent;color:#aaa;font-size:22px;line-height:1;cursor:pointer;opacity:0}
 .chat-list-row:hover .chat-menu-button,.chat-list-row:focus-within .chat-menu-button{opacity:1}
 .chat-menu-button:hover{background:#383838;color:#fff}
-.chat-menu{position:absolute;z-index:30;right:0;top:34px;min-width:145px;padding:5px;background:#252525;border:1px solid #444;border-radius:9px;box-shadow:0 8px 24px #0006}
+.chat-menu{position:absolute;z-index:30;left:34px;right:auto;top:0;min-width:145px;padding:5px;background:#252525;border:1px solid #444;border-radius:9px;box-shadow:0 8px 24px #0006}
 .chat-menu-item{display:block;width:100%;padding:9px 11px;border:0;border-radius:6px;background:transparent;color:#eee;text-align:left;font-size:13px;cursor:pointer}
 .chat-menu-item:hover{background:#383838}
 .chat-menu-item.danger{color:#ffaaa5}
