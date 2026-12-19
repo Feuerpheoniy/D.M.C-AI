@@ -181,12 +181,28 @@ checkAuth();window.addEventListener("online",checkAuth);window.addEventListener(
  bestNode.textContent="BEST: "+best;
  function rect(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(Math.round(x),Math.round(y),w,h)}
  function drawPlayer(x,y){
-  // Eigenes, blockiges Pixel-Auto als Spielfigur
-  rect(x+3,y+22,66,23,"#10151d");rect(x+8,y+7,57,27,"#31b995");
-  rect(x+20,y-3,35,18,"#31b995");rect(x+25,y,25,12,"#b7e5ef");rect(x+28,y+3,19,7,"#35566b");
-  rect(x,y+24,10,17,"#171b22");rect(x+61,y+24,10,17,"#171b22");
-  rect(x+12,y+30,10,5,"#f8e9a6");rect(x+52,y+30,10,5,"#f8e9a6");
-  rect(x+34,y+19,10,3,"#d9fff3");
+  // Eigenständige Pixel-Spielfigur mit DeLorean-Anleihen: silberne Keilform,
+  // dunkle Fenster, niedrige Karosserie und typische Heck-Lamellen.
+  rect(x+5,y+29,61,15,"#171b22");
+  rect(x+7,y+24,58,13,"#aeb9c2");
+  rect(x+2,y+30,12,8,"#87939d");
+  rect(x+12,y+17,48,15,"#c4cbd0");
+  rect(x+43,y+20,23,10,"#9daab3");
+  rect(x+18,y+6,35,16,"#aeb9c2");
+  rect(x+25,y+1,25,10,"#c4cbd0");
+  // Windschutzscheibe und Seitenfenster
+  rect(x+27,y+4,20,8,"#263e50");
+  rect(x+21,y+12,14,9,"#263e50");
+  rect(x+36,y+12,16,8,"#263e50");
+  // Charakteristische dunkle Heck-Lamellen
+  rect(x+9,y+19,11,3,"#46515b");rect(x+10,y+22,10,2,"#46515b");
+  rect(x+12,y+25,9,2,"#46515b");
+  // Räder, Stoßfänger und Lichtleiste
+  rect(x+12,y+34,13,10,"#11151b");rect(x+15,y+36,7,6,"#87939d");
+  rect(x+49,y+34,13,10,"#11151b");rect(x+52,y+36,7,6,"#87939d");
+  rect(x+1,y+27,7,4,"#e8f3fa");rect(x+62,y+27,8,4,"#e45c61");
+  // Kleiner cyanfarbener Technik-Akzent
+  rect(x+34,y+17,5,4,"#4fe4ed");
  }
  function drawObstacle(o){
   const x=o.x,y=ground-43;
