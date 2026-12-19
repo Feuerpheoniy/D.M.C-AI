@@ -189,7 +189,7 @@ body[data-theme="light"] .chat-menu-item.danger{color:#a32222}
 body[data-theme="light"] .profile-form button{background:#222;color:#fff}
 
 /* Konto-Schaltfläche direkt unter der Chatliste in der Seitenleiste */
-.sidebar-account-button{display:block;width:100%;flex-shrink:0;margin:12px 0 0;text-align:left;padding:11px 12px;border:1px solid #484848;background:#292929;color:#eee;border-radius:9px;font-size:13px}
+.sidebar-account-button{display:block;width:100%;flex-shrink:0;margin:12px 0 0;text-align:left;padding:11px 12px;border:1px solid #484848;background:#292929;color:#eee;border-radius:9px;font-size:13px}.sidebar-account-button{display:flex;align-items:center;gap:10px}.account-avatar{width:30px;height:30px;flex:0 0 30px;display:grid;place-items:center;overflow:hidden;border-radius:50%;background:linear-gradient(145deg,#4c7188,#263b4b);border:1px solid #7894a5}.account-avatar svg{width:19px;height:19px;fill:none;stroke:#fff;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.account-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sidebar-account-button:hover{background:#383838}
 body[data-theme="light"] .sidebar-account-button{background:#fff;color:#222;border-color:#ccc}
 
