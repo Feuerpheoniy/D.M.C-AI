@@ -296,3 +296,5 @@ body[data-theme="light"] .feedback-form>button{background:#222;color:#fff}
 @media(prefers-reduced-motion:reduce){.offline-primary:hover{transform:none}}
 
 .response-pause{display:inline-flex;align-items:center;margin-top:9px;padding:6px 11px;border:1px solid #505050;border-radius:8px;background:#292929;color:#ddd;font-size:12px}.response-pause:hover{background:#383838;color:#fff}.response-pause:focus-visible{outline:2px solid #bdbdbd;outline-offset:2px}
+
+.response-stop{display:inline-flex;align-items:center;margin-top:9px;padding:6px 11px;border:1px solid #505050;border-radius:8px;background:#292929;color:#ddd;font-size:12px}.response-stop:hover{background:#383838;color:#fff}.response-paused-label{margin-top:10px;color:#a1a1a1;font-size:12px}
