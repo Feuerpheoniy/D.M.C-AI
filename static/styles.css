@@ -269,3 +269,28 @@ body[data-theme="light"] .feedback-form>button{background:#222;color:#fff}
 @keyframes dmc-settings-page-in{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
 @keyframes dmc-settings-page-out{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(-5px)}}
 @media(prefers-reduced-motion:reduce){.settings-page-entering,.settings-page-leaving{animation:none!important}}
+
+
+/* Offline-Bildschirm und eigenstaendiges Pixel-Car-Runner-Spiel */
+.offline-screen{position:fixed;inset:0;z-index:100;background:var(--bg);color:var(--text);display:grid;place-items:center;overflow:auto;padding:22px}
+.offline-card{width:min(620px,100%);text-align:center;background:var(--sidebar);border:1px solid var(--line);border-radius:20px;padding:clamp(20px,4vw,36px);box-shadow:0 18px 65px #0005}
+.offline-status{display:inline-flex;align-items:center;gap:8px;font-size:10px;font-weight:750;letter-spacing:1.5px;color:var(--muted)}
+.offline-dot{width:8px;height:8px;border-radius:50%;background:#e2a04b;box-shadow:0 0 0 4px #e2a04b22}
+.offline-card h1{font-size:clamp(25px,5vw,34px);margin:14px 0 7px;letter-spacing:-.8px}
+.offline-lead{font-size:13px;line-height:1.6;color:var(--muted);margin:0 auto 23px;max-width:420px}
+.offline-game-intro{border:1px solid var(--line);border-radius:15px;padding:23px 18px;background:var(--panel)}
+.pixel-car-preview{font-size:52px;line-height:1;color:#48c7a2;text-shadow:4px 4px 0 #1c7867;transform:scaleX(1.5);margin:2px auto 13px}
+.offline-game-intro h2{font-size:19px;margin:0 0 7px}
+.offline-game-intro p{font-size:12px;line-height:1.6;color:var(--muted);max-width:390px;margin:0 auto 17px}
+.offline-primary{border:0;border-radius:9px;padding:11px 22px;background:#48c7a2;color:#10221f;font-weight:750;cursor:pointer}
+.offline-primary:hover{filter:brightness(1.08);transform:translateY(-1px)}
+.offline-back{margin-top:17px;border:0;background:transparent;color:var(--muted);font:inherit;font-size:12px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.offline-score{display:flex;align-items:center;justify-content:space-between;margin:0 auto 9px;max-width:560px;font-size:10px;letter-spacing:1px;color:var(--muted)}
+.offline-score strong{font-size:20px;color:var(--text);letter-spacing:0}
+#offlineBest{font-size:10px}
+#offlineCanvas{display:block;width:100%;max-width:560px;height:auto;aspect-ratio:2/1;margin:0 auto;background:#303a43;border:2px solid #59636b;border-radius:8px;image-rendering:pixelated}
+.offline-controls{display:flex;justify-content:center;gap:18px;margin:12px auto 8px}
+.offline-controls button{width:76px;height:43px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--text);font-size:24px;cursor:pointer;touch-action:manipulation}
+.offline-hint{min-height:18px;color:var(--muted);font-size:11px;margin:8px 0 12px}
+@media(max-width:500px){.offline-screen{padding:10px}.offline-card{padding:19px 13px}.offline-game-intro{padding:20px 12px}}
+@media(prefers-reduced-motion:reduce){.offline-primary:hover{transform:none}}
