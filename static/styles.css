@@ -261,3 +261,11 @@ body[data-theme="light"] #dictate.recording{background:#f2dada;border-color:#c77
 .feedback-status.success{color:#65c18c}
 .feedback-status.failure{color:#e58b83}
 body[data-theme="light"] .feedback-form>button{background:#222;color:#fff}
+
+
+/* Sanfter Seitenwechsel zwischen den Einstellungskategorien */
+.settings-page-entering{animation:dmc-settings-page-in .24s cubic-bezier(.2,.7,.2,1) both}
+.settings-page-leaving{animation:dmc-settings-page-out .16s ease-in both;pointer-events:none}
+@keyframes dmc-settings-page-in{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
+@keyframes dmc-settings-page-out{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(-5px)}}
+@media(prefers-reduced-motion:reduce){.settings-page-entering,.settings-page-leaving{animation:none!important}}
