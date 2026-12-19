@@ -19,7 +19,7 @@ async function resumePausedResponse(){
  const chat=currentChat();const partial=state.bubble.textContent;
  const history=[...chat.messages,{role:"assistant",content:partial},{role:"user",content:"Setze deine vorherige Antwort genau an der Abbruchstelle sinnvoll fort. Wiederhole den bereits geschriebenen Text nicht."}];
  const controller=new AbortController();activeRequestController=controller;
- const continueButton=document.createElement("button");continueButton.type="button";continueButton.className="response-stop";continueButton.textContent="■ Antwort stoppen";continueButton.addEventListener("click",()=>controller.abort());
+ const continueButton=document.createElement("button");continueButton.type="button";continueButton.className="response-stop";continueButton.textContent="■ Antwort stoppen";continueButton.addEventListener("click",()=>controller.abort());state.button=continueButton;
  state.content.append(continueButton);
  try{
   const res=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:history.slice(-20),language:languageChoice.value}),signal:controller.signal});
