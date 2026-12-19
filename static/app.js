@@ -13,14 +13,15 @@ function renderChatList(){const list=document.getElementById("chatList");list.in
 function deleteChat(id){if(busy)return;const chat=chats.find(c=>c.id===id);if(!chat||!confirm("Möchtest du den Chat „"+chat.title+"“ wirklich löschen?"))return;chats=chats.filter(c=>c.id!==id);if(activeChatId===id){activeChatId=chats.length?chats[chats.length-1].id:null}if(!chats.length){const fresh={id:makeId(),title:"Neuer Chat",messages:[]};chats.push(fresh);activeChatId=fresh.id}save();render()}
 function newChat(){if(busy)return;const chat={id:makeId(),title:"Neuer Chat",messages:[]};chats.push(chat);activeChatId=chat.id;save();render();input.value="";input.focus();document.getElementById("sidebar").classList.remove("open")}
 let activeRequestController=null,pausedResponse=null;
+function setSendState(isBusy){send.textContent=isBusy?"■":"↑";send.setAttribute("aria-label",isBusy?"Antwort anhalten":"Senden");send.title=isBusy?"Antwort anhalten":"Senden";send.disabled=false;send.classList.toggle("is-generating",isBusy)}
+send.addEventListener("click",event=>{if(busy){event.preventDefault();activeRequestController?.abort()}});
 async function resumePausedResponse(){
  const state=pausedResponse;if(!state||busy)return;
- busy=true;send.disabled=true;state.status.textContent="";state.button.remove();
+ busy=true;setSendState(true);state.status.textContent="";state.button?.remove();
  const chat=currentChat();const partial=state.bubble.textContent;
  const history=[...chat.messages,{role:"assistant",content:partial},{role:"user",content:"Setze deine vorherige Antwort genau an der Abbruchstelle sinnvoll fort. Wiederhole den bereits geschriebenen Text nicht."}];
  const controller=new AbortController();activeRequestController=controller;
- const continueButton=document.createElement("button");continueButton.type="button";continueButton.className="response-stop";continueButton.textContent="■ Antwort stoppen";continueButton.addEventListener("click",()=>controller.abort());state.button=continueButton;
- state.content.append(continueButton);
+ state.button=null;
  try{
   const res=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:history.slice(-20),language:languageChoice.value}),signal:controller.signal});
   if(!res.ok){let detail="Unbekannter Fehler";try{detail=(await res.json()).detail||detail}catch{}throw Error(detail)}
@@ -31,20 +32,20 @@ async function resumePausedResponse(){
    while(true){const {value,done}=await reader.read();if(done)break;buffer+=decoder.decode(value,{stream:true});const events=buffer.split(/\r?\n\r?\n/);buffer=events.pop()||"";for(const raw of events)handle(raw)}if(buffer.trim())handle(buffer);
   }else{const data=await res.json();continuation=String(data.answer||"");sources=Array.isArray(data.sources)?data.sources:[];await queueAssistantText(state.bubble,continuation)}
   if(assistantTypingWorker)await assistantTypingWorker;
-  const full=partial+continuation;chat.messages.push({role:"assistant",content:full,sources});save();pausedResponse=null;continueButton.remove();
+  const full=partial+continuation;chat.messages.push({role:"assistant",content:full,sources});save();pausedResponse=null;state.status.remove();
  }catch(error){
-  if(error.name==="AbortError"){state.status.textContent="Von dir pausiert";state.button.textContent="▶ Fortsetzen";state.button.hidden=false;state.content.append(state.status,state.button);pausedResponse=state}
-  else{state.status.textContent="Fehler: "+(error.message||"Die Fortsetzung ist fehlgeschlagen.");state.content.append(state.status);state.button.hidden=false;state.content.append(state.button);pausedResponse=state}
- }finally{activeRequestController=null;busy=false;send.disabled=false;input.focus()}
+  if(error.name==="AbortError"){state.status.textContent="Von dir pausiert";state.button=document.createElement("button");state.button.type="button";state.button.className="response-pause";state.button.textContent="▶ Fortsetzen";state.button.addEventListener("click",resumePausedResponse,{once:true});state.content.append(state.status,state.button);pausedResponse=state}
+  else{state.status.textContent="Fehler: "+(error.message||"Die Fortsetzung ist fehlgeschlagen.");state.content.append(state.status);pausedResponse=state}
+ }finally{activeRequestController=null;busy=false;setSendState(false);input.focus()}
 }
 async function sendMessage(text){
  text=text.trim();if(!text||busy)return;if(isRecording||isTranscribing){dictationStatus.textContent="Bitte beende zuerst die Aufnahme und warte, bis der erkannte Text eingefügt wurde.";return;}
  if(!currentChat())newChat();const chat=currentChat();chat.messages.push({role:"user",content:text});if(chat.title==="Neuer Chat")chat.title=text.replace(/\s+/g," ").slice(0,42)+(text.length>42?"…":"");save();render();input.value="";input.style.height="auto";
  const pending=add("assistant","D.M.C AI Denkt nach…","typing"),bubble=pending.querySelector(".bubble"),content=pending.querySelector(".message-content");
- const status=document.createElement("div");status.className="response-paused-label";const stopButton=document.createElement("button");stopButton.type="button";stopButton.className="response-stop";stopButton.textContent="■ Antwort stoppen";
+ const status=document.createElement("div");status.className="response-paused-label";
  const controller=new AbortController();activeRequestController=controller;
- const state={pending,bubble,content,status,button:stopButton};stopButton.addEventListener("click",()=>controller.abort());content.append(stopButton);
- busy=true;send.disabled=true;assistantOutputPaused=false;
+ const state={pending,bubble,content,status,button:null};
+ busy=true;setSendState(true);assistantOutputPaused=false;
  try{
   const res=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:chat.messages.slice(-20),language:languageChoice.value}),signal:controller.signal});
   if(!res.ok){let detail="Unbekannter Fehler";try{detail=(await res.json()).detail||detail}catch{}throw Error(detail)}
@@ -58,9 +59,9 @@ async function sendMessage(text){
   pending.remove();chat.messages.push({role:"assistant",content:answer,sources});save();render();
  }catch(error){
   if(error.name==="AbortError"){
-   pending.classList.remove("typing");status.textContent="Von dir pausiert";stopButton.textContent="▶ Fortsetzen";stopButton.hidden=false;stopButton.addEventListener("click",resumePausedResponse,{once:true});content.append(status,stopButton);pausedResponse=state;
+   pending.classList.remove("typing");status.textContent="Von dir pausiert";const resumeButton=document.createElement("button");resumeButton.type="button";resumeButton.className="response-pause";resumeButton.textContent="▶ Fortsetzen";resumeButton.addEventListener("click",resumePausedResponse,{once:true});state.button=resumeButton;content.append(status,resumeButton);pausedResponse=state;
   }else{pending.remove();const err=document.createElement("div");err.className="error";err.textContent="Fehler: "+error.message;messages.append(err)}
- }finally{activeRequestController=null;busy=false;send.disabled=false;input.focus()}
+ }finally{activeRequestController=null;busy=false;setSendState(false);input.focus()}
 }
 try{const stored=JSON.parse(localStorage.getItem(CHATS_KEY)||"null");if(Array.isArray(stored))chats=stored.filter(c=>c&&typeof c.id==="string"&&Array.isArray(c.messages));else{const old=JSON.parse(localStorage.getItem(KEY)||"[]");if(Array.isArray(old)&&old.length){chats=[{id:makeId(),title:(old.find(m=>m.role==="user")?.content||"Neuer Chat").replace(/\s+/g," ").slice(0,42),messages:old}];}}}catch{}
 if(!chats.length)chats=[{id:makeId(),title:"Neuer Chat",messages:[]}];activeChatId=chats[chats.length-1].id;
