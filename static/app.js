@@ -165,3 +165,73 @@ document.getElementById("authSwitch").addEventListener("click",()=>showAuth(auth
 authForm.addEventListener("submit",async e=>{e.preventDefault();authError.textContent="";authSubmit.disabled=true;authSubmit.textContent="Einen Moment …";try{const r=await fetch("/api/auth/"+(authMode==="login"?"login":"register"),{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:authEmail.value,password:authPassword.value,...(authMode==="register"?{username:document.getElementById("authUsername").value}:{})})});const d=await r.json();if(!r.ok)throw Error(d.detail||"Anmeldung fehlgeschlagen.");authUser=d.user;offlineLastUser=authUser.username||authUser.email;lastLoginEmail=authUser.email||lastLoginEmail;try{localStorage.setItem("dmc-ai-last-user",offlineLastUser);if(lastLoginEmail)localStorage.setItem("dmc-ai-last-email",lastLoginEmail)}catch{}updateAccountButton();refreshMemoryStatus();authPassword.value="";hideAuth()}catch(err){authError.textContent=err.message}finally{authSubmit.disabled=false;authSubmit.textContent=authMode==="login"?"Anmelden":"Konto erstellen"}});
 document.getElementById("profileForm").addEventListener("submit",async e=>{e.preventDefault();const button=document.getElementById("profileSave"),message=document.getElementById("profileMessage");message.textContent="";button.disabled=true;button.textContent="Speichert …";try{const r=await fetch("/api/auth/profile",{method:"PATCH",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({username:document.getElementById("profileUsername").value})});const d=await r.json();if(!r.ok)throw Error(d.detail||"Speichern fehlgeschlagen.");authUser=d.user;offlineLastUser=authUser.username||authUser.email;try{localStorage.setItem("dmc-ai-last-user",offlineLastUser)}catch{}updateAccountButton();message.textContent="Benutzername wurde gespeichert und für die nächste Anmeldung gemerkt."}catch(err){message.textContent=err.message}finally{button.disabled=false;button.textContent="Benutzername speichern"}});
 checkAuth();window.addEventListener("online",checkAuth);window.addEventListener("offline",()=>{authUser=null;updateAccountButton();const status=document.getElementById("memoryStatus");if(status)status.textContent=offlineLastUser?"Du bist offline. Zuletzt angemeldet als "+offlineLastUser+". Deine Sitzung wird geprüft, sobald du wieder online bist.":"Keine Internetverbindung.";document.getElementById("deleteMemory").disabled=true});
+
+
+/* Offline-Spiel: eigenstaendiger Pixel-Car-Runner */
+(()=>{
+ const layer=document.createElement("section");
+ layer.id="offlineGameScreen";
+ layer.className="offline-screen hidden";
+ layer.setAttribute("role","dialog");
+ layer.setAttribute("aria-modal","true");
+ layer.setAttribute("aria-labelledby","offlineTitle");
+ layer.innerHTML='<div class="offline-card"><div class="offline-status"><span class="offline-dot"></span> OFFLINE-MODUS</div><h1 id="offlineTitle">Du bist offline</h1><p class="offline-lead">Keine Internetverbindung. Spiele eine Runde, bis du wieder online bist.</p><div class="offline-game-intro" id="offlineIntro"><div class="pixel-car-preview" aria-hidden="true">▰</div><h2>Pixel-Car-Runner</h2><p>Weiche dem Verkehr aus und sammle Punkte. Steuere dein Auto mit ← → oder den Tasten unten.</p><button type="button" class="offline-primary" id="offlineStart">Spiel starten</button></div><div class="offline-game-play hidden" id="offlinePlay"><div class="offline-score">PUNKTE <strong id="offlineScore">0</strong><span id="offlineBest">BEST: 0</span></div><canvas id="offlineCanvas" width="720" height="360" aria-label="Pixel-Car-Runner Spielbereich"></canvas><div class="offline-controls"><button type="button" id="offlineLeft" aria-label="Nach links">←</button><button type="button" id="offlineRight" aria-label="Nach rechts">→</button></div><p class="offline-hint" id="offlineHint">Mit ← → oder den Schaltflächen die Spur wechseln.</p><button type="button" class="offline-primary hidden" id="offlineRestart">Nochmal spielen</button></div><button type="button" class="offline-back" id="offlineBack">Zurück zum Chat</button></div>';
+ document.body.append(layer);
+ const intro=layer.querySelector("#offlineIntro"),play=layer.querySelector("#offlinePlay"),canvas=layer.querySelector("#offlineCanvas"),ctx=canvas.getContext("2d"),scoreNode=layer.querySelector("#offlineScore"),bestNode=layer.querySelector("#offlineBest"),hint=layer.querySelector("#offlineHint"),restart=layer.querySelector("#offlineRestart");
+ let running=false,frame=0,score=0,best=0,lane=1,traffic=[],lastSpawn=0,lastTime=0,raf=0;
+ try{best=Number(localStorage.getItem("dmc-pixel-car-best")||0)}catch{}
+ bestNode.textContent="BEST: "+best;
+ const lanes=[210,360,510];
+ function rect(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(Math.round(x),Math.round(y),w,h)}
+ function drawCar(x,y,color,player=false){
+  // Eigene, blockige Pixel-Auto-Grafik
+  rect(x-25,y+4,50,24,"#10141b");rect(x-21,y,42,30,color);
+  rect(x-15,y-7,30,12,player?"#b9e8ff":"#c5d3df");
+  rect(x-11,y-5,22,8,"#263d55");
+  rect(x-29,y+9,7,13,"#171b22");rect(x+22,y+9,7,13,"#171b22");
+  rect(x-18,y+25,10,5,"#f8e9a6");rect(x+8,y+25,10,5,"#f8e9a6");
+  rect(x-17,y-2,7,4,"#fff");rect(x+10,y-2,7,4,"#fff");
+  if(player){rect(x-5,y+17,10,3,"#dff6ff")}
+  else{rect(x-7,y+24,14,4,"#f4a09a")}
+ }
+ function draw(){
+  rect(0,0,720,360,"#101b2a");rect(0,0,720,115,"#172b3b");
+  rect(55,0,610,360,"#303a43");rect(65,0,590,360,"#39444d");
+  rect(55,0,10,360,"#e4d7a2");rect(655,0,10,360,"#e4d7a2");
+  for(let y=-30+(frame%48);y<390;y+=48){rect(258,y,6,25,"#d8dce0");rect(456,y,6,25,"#d8dce0")}
+  traffic.forEach(car=>drawCar(lanes[car.lane],car.y,car.color,false));
+  drawCar(lanes[lane],278,"#48c7a2",true);
+  rect(0,0,720,5,"#91a7b5");
+ }
+ function finish(){
+  running=false;cancelAnimationFrame(raf);restart.classList.remove("hidden");hint.textContent="Zusammenstoß! Dein Punktestand: "+score+". Versuch es noch einmal.";
+  if(score>best){best=score;bestNode.textContent="BEST: "+best;try{localStorage.setItem("dmc-pixel-car-best",String(best))}catch{}}
+ }
+ function tick(time){
+  if(!running)return;
+  const dt=Math.min((time-lastTime)/16.67||1,2.2);lastTime=time;frame+=dt;
+  const speed=3.1+Math.min(score/35,4);
+  if(time-lastSpawn>Math.max(470,1050-score*5)){traffic.push({lane:Math.floor(Math.random()*3),y:-45,color:["#e5a84c","#7e9fe8","#d77e91","#b4c36b"][Math.floor(Math.random()*4)]});lastSpawn=time}
+  traffic.forEach(car=>car.y+=speed*dt);
+  traffic=traffic.filter(car=>car.y<410);
+  for(const car of traffic){if(car.lane===lane&&car.y>245&&car.y<316){finish();draw();return}}
+  score+=Math.max(1,Math.floor(dt));scoreNode.textContent=String(score);
+  draw();raf=requestAnimationFrame(tick);
+ }
+ function start(){
+  intro.classList.add("hidden");play.classList.remove("hidden");restart.classList.add("hidden");hint.textContent="Mit ← → oder den Schaltflächen die Spur wechseln.";
+  score=0;lane=1;traffic=[];frame=0;lastSpawn=performance.now();lastTime=lastSpawn;scoreNode.textContent="0";running=true;draw();raf=requestAnimationFrame(tick);
+ }
+ function move(direction){if(running)lane=Math.max(0,Math.min(2,lane+direction))}
+ layer.querySelector("#offlineStart").addEventListener("click",start);
+ restart.addEventListener("click",start);
+ layer.querySelector("#offlineLeft").addEventListener("click",()=>move(-1));
+ layer.querySelector("#offlineRight").addEventListener("click",()=>move(1));
+ window.addEventListener("keydown",event=>{if(layer.classList.contains("hidden"))return;if(event.key==="ArrowLeft"||event.key==="a"){event.preventDefault();move(-1)}if(event.key==="ArrowRight"||event.key==="d"){event.preventDefault();move(1)}});
+ layer.querySelector("#offlineBack").addEventListener("click",()=>{running=false;cancelAnimationFrame(raf);layer.classList.add("hidden")});
+ function show(){layer.classList.remove("hidden");intro.classList.remove("hidden");play.classList.add("hidden");running=false;cancelAnimationFrame(raf)}
+ function hide(){layer.classList.add("hidden");running=false;cancelAnimationFrame(raf)}
+ window.addEventListener("offline",show);
+ window.addEventListener("online",hide);
+ if(!navigator.onLine)show();
+})();
