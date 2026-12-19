@@ -42,6 +42,7 @@ async function sendMessage(text){
  text=text.trim();if(!text||busy)return;if(isRecording||isTranscribing){dictationStatus.textContent="Bitte beende zuerst die Aufnahme und warte, bis der erkannte Text eingefügt wurde.";return;}
  if(!currentChat())newChat();const chat=currentChat();chat.messages.push({role:"user",content:text});if(chat.title==="Neuer Chat")chat.title=text.replace(/\s+/g," ").slice(0,42)+(text.length>42?"…":"");save();render();input.value="";input.style.height="auto";
  const pending=add("assistant","D.M.C AI Denkt nach…","typing"),bubble=pending.querySelector(".bubble"),content=pending.querySelector(".message-content");
+ const chatView=document.getElementById("chat");if(chatView)chatView.scrollTo({top:chatView.scrollHeight,behavior:"smooth"});
  const status=document.createElement("div");status.className="response-paused-label";
  const controller=new AbortController();activeRequestController=controller;
  const state={pending,bubble,content,status,button:null};
